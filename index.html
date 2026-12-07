@@ -1,3 +1,48 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soko — Buy & Sell Nearby</title><meta name="description" content="Soko is a hyperlocal buy & sell marketplace for India."><link rel="stylesheet" href="/style.css"></head><body><header><nav><a class="logo" href="/">Soko</a><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/refund">Refunds</a></li><li><a href="/contact">Contact</a></li></ul></nav></header><main><section class="hero"><h1>Buy &amp; sell nearby, safely.</h1><p>Soko is a hyperlocal classifieds marketplace for India — post an ad in a minute, chat with buyers, and pay safely with Safe Deal.</p><span class="btn">Coming soon on iOS &amp; Android</span></section>
-<div class="grid"><div class="card"><h2>Post ads free</h2><p>Mobiles, electronics, furniture, vehicles, property, jobs and local services.</p></div><div class="card"><h2>Chat &amp; offers</h2><p>Talk to buyers in the app without sharing your phone number, and negotiate with offers.</p></div><div class="card"><h2>Safe Deal</h2><p>The buyer pays online, Soko holds the money and releases it to the seller only after the buyer confirms receipt.</p></div></div>
-<div class="card"><h2>Paid services</h2><p>Posting is free. Sellers can optionally pay to promote an ad:</p><table><tr><th>Service</th><th>Duration</th><th>Price (incl. taxes)</th></tr><tr><td>Highlight</td><td>7 days</td><td>₹29</td></tr><tr><td>Boost</td><td>3 days</td><td>₹49</td></tr><tr><td>Boost</td><td>7 days</td><td>₹99</td></tr><tr><td>Top placement</td><td>7 days</td><td>₹149</td></tr></table><p class="muted">Payments are processed securely by Razorpay (UPI, cards, net banking, wallets).</p></div></main><footer><div><span>© 2026 Soko · Operated by Abhay Kumar, India</span><span><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refund">Refund &amp; Cancellation</a> · <a href="/shipping">Shipping &amp; Delivery</a> · <a href="/contact">Contact</a></span></div></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soko — Buy & sell nearby in India</title>
+<meta name="description" content="Soko: free classifieds for India. Mobiles, vehicles, property, jobs, electronics, furniture and services near you.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231b6ef3'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'>S</text></svg>">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap topbar">
+    <a href="#/" class="logo"><span class="logo-mark">S</span>Soko</a>
+    <div class="top-links">
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिंदी</option>
+        <option value="hinglish">Hinglish</option>
+      </select>
+      <a href="#/fav" class="tl" data-t="favorites">Favorites</a>
+      <a href="#/chats" class="tl"><span data-t="messages">Messages</span><b id="unread" class="badge" hidden></b></a>
+      <a href="#/my" class="tl" id="acct" data-t="login">Log in</a>
+      <a href="#/post" class="btn btn-primary" data-t="postAd">Post an ad</a>
+    </div>
+  </div>
+  <div class="wrap searchrow">
+    <button id="catBtn" class="btn btn-blue-soft"><span class="burger"></span><span data-t="allCats">All categories</span></button>
+    <form id="searchForm" class="search">
+      <input id="q" type="search" autocomplete="off">
+      <input id="cityIn" class="city-in" type="text" autocomplete="off">
+      <button class="btn btn-primary" data-t="find">Find</button>
+    </form>
+  </div>
+  <div id="catMenu" class="catmenu" hidden></div>
+</header>
+<main id="app" class="wrap"></main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><b>Soko</b> · <span data-t="tagline">Buy &amp; sell nearby, safely.</span><br><span class="muted">© 2026 Soko · Operated by Abhay Kumar, India</span></div>
+    <div class="foot-links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refund">Refunds</a><a href="/shipping">Shipping</a><a href="/about">About &amp; pricing</a><a href="/contact">Contact</a></div>
+  </div>
+</footer>
+<nav class="tabbar"><a href="#/">🏠<span data-t="home">Home</span></a><a href="#/fav">♡<span data-t="favorites">Favorites</span></a><a href="#/post" class="plus">＋<span data-t="postAd">Post an ad</span></a><a href="#/chats">💬<span data-t="messages">Messages</span></a><a href="#/my">👤<span data-t="profile">Profile</span></a></nav>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
