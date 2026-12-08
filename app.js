@@ -10,9 +10,9 @@ const PAGE = 40;
 
 /* ---------------- i18n ---------------- */
 const T = {
-  en: { favorites: 'Favorites', messages: 'Messages', login: 'Log in', postAd: 'Post an ad', allCats: 'All categories', find: 'Find', searchPh: 'Search for anything', cityPh: 'All India', tagline: 'Buy & sell nearby, safely.', fresh: 'Fresh recommendations', allIndia: 'All India', noAds: 'No ads found', tryOther: 'Try another search or category.', price: 'Price', from: 'from', to: 'to', city: 'City', sort: 'Sort', newest: 'Newest', cheap: 'Cheapest', exp: 'Most expensive', apply: 'Show ads', reset: 'Reset', loadMore: 'Show more', showPhone: 'Show phone number', write: 'Write a message', specs: 'Characteristics', desc: 'Description', location: 'Location', similar: 'Similar ads', seller: 'Seller', onSoko: 'On Soko since', verified: 'Verified', negotiable: 'Negotiable', views: 'views', posted: 'Posted', reviews: 'reviews', noReviews: 'No reviews yet', sellerAds: 'Ads by this seller', share: 'Share', copied: 'Link copied', loginTitle: 'Log in or sign up', email: 'Email', sendCode: 'Get code', code: 'Code from email', verify: 'Log in', codeSent: 'We sent a code to', logout: 'Log out', myAds: 'My ads', active: 'Active', sold: 'Sold', needLogin: 'Please log in first', noChats: 'No messages yet', typeMsg: 'Write a message…', send: 'Send', offer: 'Offer', accepted: 'accepted', declined: 'declined', pending: 'pending', ownAd: 'This is your ad', noFav: 'No favorites yet', favHint: 'Tap ♡ on any ad to save it here.', photos: 'Photos', addPhoto: 'Add photo', category: 'Category', chooseCat: 'Choose category', title: 'Title', titlePh: 'e.g. iPhone 13, 128 GB', description: 'Description', descPh: 'Condition, reason for selling, what is included…', priceInr: 'Price, ₹', place: 'Location', placePh: 'Start typing your city or area', publish: 'Publish ad', publishing: 'Publishing…', published: 'Ad published! It will appear after a quick check.', required: 'Please fill in the required fields', pickPlace: 'Pick a location from the list', select: 'Select', yes: 'Yes', no: 'No', phoneHidden: 'The seller prefers chat. Write a message instead.', backToChats: '← All chats', today: 'Today', yesterday: 'Yesterday', results: 'ads', inCat: 'in', home: 'Home', profile: 'Profile', getApp: 'Soko app — coming soon on iOS & Android', safe: 'Pay with Safe Deal in the app: the money goes to the seller only after you receive the item.', report: 'Never pay in advance to strangers. Meet in public places.' },
-  hi: { favorites: 'पसंदीदा', messages: 'संदेश', login: 'लॉग इन', postAd: 'विज्ञापन डालें', allCats: 'सभी कैटेगरी', find: 'खोजें', searchPh: 'कुछ भी खोजें', cityPh: 'पूरा भारत', tagline: 'पास में खरीदें और बेचें, सुरक्षित।', fresh: 'नए विज्ञापन', allIndia: 'पूरा भारत', noAds: 'कोई विज्ञापन नहीं मिला', tryOther: 'दूसरी खोज या कैटेगरी आज़माएँ।', price: 'कीमत', from: 'से', to: 'तक', city: 'शहर', sort: 'क्रम', newest: 'सबसे नए', cheap: 'सबसे सस्ते', exp: 'सबसे महंगे', apply: 'विज्ञापन दिखाएँ', reset: 'रीसेट', loadMore: 'और दिखाएँ', showPhone: 'फ़ोन नंबर दिखाएँ', write: 'संदेश लिखें', specs: 'विशेषताएँ', desc: 'विवरण', location: 'स्थान', similar: 'मिलते-जुलते विज्ञापन', seller: 'विक्रेता', onSoko: 'Soko पर से', verified: 'वेरिफ़ाइड', negotiable: 'मोलभाव संभव', views: 'बार देखा गया', posted: 'पोस्ट किया', reviews: 'समीक्षाएँ', noReviews: 'अभी कोई समीक्षा नहीं', sellerAds: 'इस विक्रेता के विज्ञापन', share: 'शेयर करें', copied: 'लिंक कॉपी हो गया', loginTitle: 'लॉग इन या साइन अप', email: 'ईमेल', sendCode: 'कोड पाएँ', code: 'ईमेल में आया कोड', verify: 'लॉग इन करें', codeSent: 'हमने कोड भेजा है:', logout: 'लॉग आउट', myAds: 'मेरे विज्ञापन', active: 'सक्रिय', sold: 'बिक गया', needLogin: 'पहले लॉग इन करें', noChats: 'अभी कोई संदेश नहीं', typeMsg: 'संदेश लिखें…', send: 'भेजें', offer: 'ऑफ़र', accepted: 'स्वीकार', declined: 'अस्वीकार', pending: 'बाकी', ownAd: 'यह आपका विज्ञापन है', noFav: 'अभी कुछ पसंदीदा नहीं', favHint: 'किसी भी विज्ञापन पर ♡ दबाकर यहाँ सेव करें।', photos: 'फ़ोटो', addPhoto: 'फ़ोटो जोड़ें', category: 'कैटेगरी', chooseCat: 'कैटेगरी चुनें', title: 'शीर्षक', titlePh: 'जैसे iPhone 13, 128 GB', description: 'विवरण', descPh: 'हालत, बेचने का कारण, साथ में क्या है…', priceInr: 'कीमत, ₹', place: 'स्थान', placePh: 'अपना शहर या इलाका लिखें', publish: 'विज्ञापन प्रकाशित करें', publishing: 'प्रकाशित हो रहा है…', published: 'विज्ञापन प्रकाशित! जाँच के बाद दिखेगा।', required: 'ज़रूरी जानकारी भरें', pickPlace: 'सूची से स्थान चुनें', select: 'चुनें', yes: 'हाँ', no: 'नहीं', phoneHidden: 'विक्रेता चैट पसंद करते हैं। संदेश लिखें।', backToChats: '← सभी चैट', today: 'आज', yesterday: 'कल', results: 'विज्ञापन', inCat: 'में', home: 'होम', profile: 'प्रोफ़ाइल', getApp: 'Soko ऐप — जल्द iOS और Android पर', safe: 'ऐप में Safe Deal से भुगतान करें: सामान मिलने के बाद ही पैसा विक्रेता को जाता है।', report: 'अजनबियों को पहले पैसे न भेजें। सार्वजनिक जगह पर मिलें।' },
-  hinglish: { favorites: 'Favorites', messages: 'Messages', login: 'Log in', postAd: 'Ad daalo', allCats: 'Saari categories', find: 'Dhoondo', searchPh: 'Kuch bhi dhoondo', cityPh: 'Poora India', tagline: 'Paas mein khareedo aur becho, safely.', fresh: 'Naye ads aapke liye', allIndia: 'Poora India', noAds: 'Koi ad nahi mila', tryOther: 'Koi aur search ya category try karo.', price: 'Price', from: 'se', to: 'tak', city: 'Shehar', sort: 'Sort', newest: 'Sabse naye', cheap: 'Sabse saste', exp: 'Sabse mehenge', apply: 'Ads dikhao', reset: 'Reset', loadMore: 'Aur dikhao', showPhone: 'Phone number dikhao', write: 'Message likho', specs: 'Details', desc: 'Description', location: 'Location', similar: 'Milte-julte ads', seller: 'Seller', onSoko: 'Soko pe since', verified: 'Verified', negotiable: 'Mol-bhav ho sakta hai', views: 'views', posted: 'Post kiya', reviews: 'reviews', noReviews: 'Abhi koi review nahi', sellerAds: 'Is seller ke ads', share: 'Share karo', copied: 'Link copy ho gaya', loginTitle: 'Log in ya sign up', email: 'Email', sendCode: 'Code bhejo', code: 'Email wala code', verify: 'Log in karo', codeSent: 'Code bhej diya:', logout: 'Log out', myAds: 'Mere ads', active: 'Active', sold: 'Bik gaya', needLogin: 'Pehle log in karo', noChats: 'Abhi koi message nahi', typeMsg: 'Message likho…', send: 'Bhejo', offer: 'Offer', accepted: 'accept hua', declined: 'reject hua', pending: 'pending', ownAd: 'Ye aapka ad hai', noFav: 'Abhi koi favorite nahi', favHint: 'Kisi bhi ad pe ♡ dabao, yahan save ho jayega.', photos: 'Photos', addPhoto: 'Photo add karo', category: 'Category', chooseCat: 'Category chuno', title: 'Title', titlePh: 'jaise iPhone 13, 128 GB', description: 'Description', descPh: 'Condition, kyun bech rahe ho, saath mein kya milega…', priceInr: 'Price, ₹', place: 'Location', placePh: 'Apna shehar ya area likho', publish: 'Ad publish karo', publishing: 'Publish ho raha hai…', published: 'Ad publish ho gaya! Check ke baad dikhega.', required: 'Zaroori fields bharo', pickPlace: 'List se location chuno', select: 'Chuno', yes: 'Haan', no: 'Nahi', phoneHidden: 'Seller chat prefer karte hain. Message likho.', backToChats: '← Saari chats', today: 'Aaj', yesterday: 'Kal', results: 'ads', inCat: 'mein', home: 'Home', profile: 'Profile', getApp: 'Soko app — jaldi iOS aur Android pe', safe: 'App mein Safe Deal se pay karo: item milne ke baad hi paisa seller ko jaata hai.', report: 'Anjaan logon ko advance paise mat bhejo. Public jagah pe milo.' },
+  en: { favorites: 'Favorites', messages: 'Messages', login: 'Log in', postAd: 'Post an ad', allCats: 'All categories', find: 'Find', searchPh: 'Search for anything', cityPh: 'All India', tagline: 'Buy & sell nearby, safely.', fresh: 'Fresh recommendations', allIndia: 'All India', noAds: 'No ads found', tryOther: 'Try another search or category.', price: 'Price', from: 'from', to: 'to', city: 'City', sort: 'Sort', newest: 'Newest', cheap: 'Cheapest', exp: 'Most expensive', apply: 'Show ads', reset: 'Reset', loadMore: 'Show more', showPhone: 'Show phone number', write: 'Write a message', specs: 'Characteristics', desc: 'Description', location: 'Location', similar: 'Similar ads', seller: 'Seller', onByzlo: 'On Byzlo since', verified: 'Verified', negotiable: 'Negotiable', views: 'views', posted: 'Posted', reviews: 'reviews', noReviews: 'No reviews yet', sellerAds: 'Ads by this seller', share: 'Share', copied: 'Link copied', loginTitle: 'Log in or sign up', email: 'Email', sendCode: 'Get code', code: 'Code from email', verify: 'Log in', codeSent: 'We sent a code to', logout: 'Log out', myAds: 'My ads', active: 'Active', sold: 'Sold', needLogin: 'Please log in first', noChats: 'No messages yet', typeMsg: 'Write a message…', send: 'Send', offer: 'Offer', accepted: 'accepted', declined: 'declined', pending: 'pending', ownAd: 'This is your ad', noFav: 'No favorites yet', favHint: 'Tap ♡ on any ad to save it here.', photos: 'Photos', addPhoto: 'Add photo', category: 'Category', chooseCat: 'Choose category', title: 'Title', titlePh: 'e.g. iPhone 13, 128 GB', description: 'Description', descPh: 'Condition, reason for selling, what is included…', priceInr: 'Price, ₹', place: 'Location', placePh: 'Start typing your city or area', publish: 'Publish ad', publishing: 'Publishing…', published: 'Ad published! It will appear after a quick check.', required: 'Please fill in the required fields', pickPlace: 'Pick a location from the list', select: 'Select', yes: 'Yes', no: 'No', phoneHidden: 'The seller prefers chat. Write a message instead.', backToChats: '← All chats', today: 'Today', yesterday: 'Yesterday', results: 'ads', inCat: 'in', home: 'Home', profile: 'Profile', getApp: 'Byzlo app — coming soon on iOS & Android', safe: 'Pay with Safe Deal in the app: the money goes to the seller only after you receive the item.', report: 'Never pay in advance to strangers. Meet in public places.' },
+  hi: { favorites: 'पसंदीदा', messages: 'संदेश', login: 'लॉग इन', postAd: 'विज्ञापन डालें', allCats: 'सभी कैटेगरी', find: 'खोजें', searchPh: 'कुछ भी खोजें', cityPh: 'पूरा भारत', tagline: 'पास में खरीदें और बेचें, सुरक्षित।', fresh: 'नए विज्ञापन', allIndia: 'पूरा भारत', noAds: 'कोई विज्ञापन नहीं मिला', tryOther: 'दूसरी खोज या कैटेगरी आज़माएँ।', price: 'कीमत', from: 'से', to: 'तक', city: 'शहर', sort: 'क्रम', newest: 'सबसे नए', cheap: 'सबसे सस्ते', exp: 'सबसे महंगे', apply: 'विज्ञापन दिखाएँ', reset: 'रीसेट', loadMore: 'और दिखाएँ', showPhone: 'फ़ोन नंबर दिखाएँ', write: 'संदेश लिखें', specs: 'विशेषताएँ', desc: 'विवरण', location: 'स्थान', similar: 'मिलते-जुलते विज्ञापन', seller: 'विक्रेता', onByzlo: 'Byzlo पर से', verified: 'वेरिफ़ाइड', negotiable: 'मोलभाव संभव', views: 'बार देखा गया', posted: 'पोस्ट किया', reviews: 'समीक्षाएँ', noReviews: 'अभी कोई समीक्षा नहीं', sellerAds: 'इस विक्रेता के विज्ञापन', share: 'शेयर करें', copied: 'लिंक कॉपी हो गया', loginTitle: 'लॉग इन या साइन अप', email: 'ईमेल', sendCode: 'कोड पाएँ', code: 'ईमेल में आया कोड', verify: 'लॉग इन करें', codeSent: 'हमने कोड भेजा है:', logout: 'लॉग आउट', myAds: 'मेरे विज्ञापन', active: 'सक्रिय', sold: 'बिक गया', needLogin: 'पहले लॉग इन करें', noChats: 'अभी कोई संदेश नहीं', typeMsg: 'संदेश लिखें…', send: 'भेजें', offer: 'ऑफ़र', accepted: 'स्वीकार', declined: 'अस्वीकार', pending: 'बाकी', ownAd: 'यह आपका विज्ञापन है', noFav: 'अभी कुछ पसंदीदा नहीं', favHint: 'किसी भी विज्ञापन पर ♡ दबाकर यहाँ सेव करें।', photos: 'फ़ोटो', addPhoto: 'फ़ोटो जोड़ें', category: 'कैटेगरी', chooseCat: 'कैटेगरी चुनें', title: 'शीर्षक', titlePh: 'जैसे iPhone 13, 128 GB', description: 'विवरण', descPh: 'हालत, बेचने का कारण, साथ में क्या है…', priceInr: 'कीमत, ₹', place: 'स्थान', placePh: 'अपना शहर या इलाका लिखें', publish: 'विज्ञापन प्रकाशित करें', publishing: 'प्रकाशित हो रहा है…', published: 'विज्ञापन प्रकाशित! जाँच के बाद दिखेगा।', required: 'ज़रूरी जानकारी भरें', pickPlace: 'सूची से स्थान चुनें', select: 'चुनें', yes: 'हाँ', no: 'नहीं', phoneHidden: 'विक्रेता चैट पसंद करते हैं। संदेश लिखें।', backToChats: '← सभी चैट', today: 'आज', yesterday: 'कल', results: 'विज्ञापन', inCat: 'में', home: 'होम', profile: 'प्रोफ़ाइल', getApp: 'Byzlo ऐप — जल्द iOS और Android पर', safe: 'ऐप में Safe Deal से भुगतान करें: सामान मिलने के बाद ही पैसा विक्रेता को जाता है।', report: 'अजनबियों को पहले पैसे न भेजें। सार्वजनिक जगह पर मिलें।' },
+  hinglish: { favorites: 'Favorites', messages: 'Messages', login: 'Log in', postAd: 'Ad daalo', allCats: 'Saari categories', find: 'Dhoondo', searchPh: 'Kuch bhi dhoondo', cityPh: 'Poora India', tagline: 'Paas mein khareedo aur becho, safely.', fresh: 'Naye ads aapke liye', allIndia: 'Poora India', noAds: 'Koi ad nahi mila', tryOther: 'Koi aur search ya category try karo.', price: 'Price', from: 'se', to: 'tak', city: 'Shehar', sort: 'Sort', newest: 'Sabse naye', cheap: 'Sabse saste', exp: 'Sabse mehenge', apply: 'Ads dikhao', reset: 'Reset', loadMore: 'Aur dikhao', showPhone: 'Phone number dikhao', write: 'Message likho', specs: 'Details', desc: 'Description', location: 'Location', similar: 'Milte-julte ads', seller: 'Seller', onByzlo: 'Byzlo pe since', verified: 'Verified', negotiable: 'Mol-bhav ho sakta hai', views: 'views', posted: 'Post kiya', reviews: 'reviews', noReviews: 'Abhi koi review nahi', sellerAds: 'Is seller ke ads', share: 'Share karo', copied: 'Link copy ho gaya', loginTitle: 'Log in ya sign up', email: 'Email', sendCode: 'Code bhejo', code: 'Email wala code', verify: 'Log in karo', codeSent: 'Code bhej diya:', logout: 'Log out', myAds: 'Mere ads', active: 'Active', sold: 'Bik gaya', needLogin: 'Pehle log in karo', noChats: 'Abhi koi message nahi', typeMsg: 'Message likho…', send: 'Bhejo', offer: 'Offer', accepted: 'accept hua', declined: 'reject hua', pending: 'pending', ownAd: 'Ye aapka ad hai', noFav: 'Abhi koi favorite nahi', favHint: 'Kisi bhi ad pe ♡ dabao, yahan save ho jayega.', photos: 'Photos', addPhoto: 'Photo add karo', category: 'Category', chooseCat: 'Category chuno', title: 'Title', titlePh: 'jaise iPhone 13, 128 GB', description: 'Description', descPh: 'Condition, kyun bech rahe ho, saath mein kya milega…', priceInr: 'Price, ₹', place: 'Location', placePh: 'Apna shehar ya area likho', publish: 'Ad publish karo', publishing: 'Publish ho raha hai…', published: 'Ad publish ho gaya! Check ke baad dikhega.', required: 'Zaroori fields bharo', pickPlace: 'List se location chuno', select: 'Chuno', yes: 'Haan', no: 'Nahi', phoneHidden: 'Seller chat prefer karte hain. Message likho.', backToChats: '← Saari chats', today: 'Aaj', yesterday: 'Kal', results: 'ads', inCat: 'mein', home: 'Home', profile: 'Profile', getApp: 'Byzlo app — jaldi iOS aur Android pe', safe: 'App mein Safe Deal se pay karo: item milne ke baad hi paisa seller ko jaata hai.', report: 'Anjaan logon ko advance paise mat bhejo. Public jagah pe milo.' },
 };
 let lang = localStorage.getItem('soko-lang') || 'en';
 const t = (k) => (T[lang] && T[lang][k]) || T.en[k] || k;
@@ -136,7 +136,7 @@ function sortQuery(q, sort) {
 
 /* ---------------- views ---------------- */
 async function viewHome() {
-  document.title = 'Soko — Buy & sell nearby in India';
+  document.title = 'Byzlo — Buy & sell nearby in India';
   const city = localStorage.getItem('soko-city');
   app.innerHTML = `<div class="cats">${roots().map((c) => `<a class="cat" href="#/c/${c.slug}">${esc(catName(c))}<span class="ic">${ICONS[c.slug] || '•'}</span></a>`).join('')}</div>
   <h2>${t('fresh')}${city ? ' · ' + esc(city) : ''}</h2><div id="feed">${skelGrid()}</div>`;
@@ -173,7 +173,7 @@ async function viewCatalog(slug) {
   const crumbs = cat ? chain(cat.id) : [];
   const subs = cat ? children(cat.id) : roots();
   const heading = cat ? catName(cat) : p.q ? `«${p.q}»` : t('allCats');
-  document.title = `${heading} — Soko`;
+  document.title = `${heading} — Byzlo`;
   app.innerHTML = `<div class="crumbs"><a href="#/">${t('home')}</a>${crumbs.map((c) => ` › <a href="#/c/${c.slug}">${esc(catName(c))}</a>`).join('')}</div>
   <h1>${esc(heading)}${p.city ? ` <span class="muted" style="font-weight:400">${t('inCat')} ${esc(p.city)}</span>` : ''}</h1>
   ${subs.length ? `<div class="chips">${subs.map((s) => `<a class="chip" href="#/c/${s.slug}${location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''}">${esc(catName(s))}</a>`).join('')}</div>` : ''}
@@ -205,7 +205,7 @@ async function viewAd(id) {
     sb.from('category_fields').select('key,label,sort_order').eq('category_id', l.category_id).order('sort_order'),
   ]);
   sb.rpc('increment_views', { listing_id: id }).then(() => {});
-  document.title = `${l.title} — ${inr(l.price)} — Soko`;
+  document.title = `${l.title} — ${inr(l.price)} — Byzlo`;
   const photos = (l.listing_photos || []).filter((p) => p.media_type !== 'video').sort((a, b) => a.sort_order - b.sort_order).map((p) => p.url);
   const specs = l.specs || {};
   const labels = Object.fromEntries((fields || []).map((f) => [f.key, f.label]));
@@ -216,7 +216,7 @@ async function viewAd(id) {
   const val = (v) => (Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
   const crumbs = chain(l.category_id);
   const mine = user && user.id === l.seller_id;
-  const name = seller?.company_name || seller?.full_name || 'Soko user';
+  const name = seller?.company_name || seller?.full_name || 'Byzlo user';
   const negotiable = specs.negotiable === 'Yes';
   const desc = [l.description, specs.item].filter(Boolean).join('\n\n');
   app.innerHTML = `<div class="crumbs"><a href="#/">${t('home')}</a>${crumbs.map((c) => ` › <a href="#/c/${c.slug}">${esc(catName(c))}</a>`).join('')}</div>
@@ -248,7 +248,7 @@ async function viewAd(id) {
         <div class="ava" ${seller?.avatar_url ? `style="background-image:url('${esc(seller.avatar_url)}')"` : ''}>${seller?.avatar_url ? '' : esc(name[0] || 'S')}</div>
         <div><b>${esc(name)}</b> ${seller?.is_verified ? `<span class="vbadge">✓</span>` : ''}<br>
         <span class="stars">${'★'.repeat(Math.round(seller?.rating || 0))}${'☆'.repeat(5 - Math.round(seller?.rating || 0))}</span> <span class="small muted">${seller?.reviews_count || 0} ${t('reviews')}</span><br>
-        <span class="small muted">${t('onSoko')} ${seller ? new Date(seller.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ''}</span></div></a>
+        <span class="small muted">${t('onByzlo')} ${seller ? new Date(seller.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ''}</span></div></a>
       <div class="box small muted">🛡️ ${t('safe')}<br><br>⚠️ ${t('report')}</div>
     </aside>
   </div>`;
@@ -292,8 +292,8 @@ async function viewUser(uid) {
     sb.rpc('reviews_for_seller', { in_seller: uid }),
   ]);
   if (!p) { app.innerHTML = `<div class="empty"><h3>—</h3></div>`; return; }
-  const name = p.company_name || p.full_name || 'Soko user';
-  document.title = `${name} — Soko`;
+  const name = p.company_name || p.full_name || 'Byzlo user';
+  document.title = `${name} — Byzlo`;
   const r = Math.round(p.rating || 0);
   app.innerHTML = `<div class="lay" style="margin-top:22px"><div>
     <h2 style="margin-top:0">${t('sellerAds')}</h2><div id="uads"></div>
@@ -302,7 +302,7 @@ async function viewUser(uid) {
     <div class="ava" style="width:96px;height:96px;margin:0 auto 10px;font-size:36px;${p.avatar_url ? `background-image:url('${esc(p.avatar_url)}')` : ''}">${p.avatar_url ? '' : esc(name[0])}</div>
     <h2 style="margin:0">${esc(name)}</h2>${p.is_verified ? `<span class="vbadge">✓ ${t('verified')}</span>` : ''}
     <p><span class="stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</span> ${Number(p.rating || 0).toFixed(1)} · ${p.reviews_count || 0} ${t('reviews')}</p>
-    <p class="small muted">${p.city ? esc(p.city) + ' · ' : ''}${t('onSoko')} ${new Date(p.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</p>
+    <p class="small muted">${p.city ? esc(p.city) + ' · ' : ''}${t('onByzlo')} ${new Date(p.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</p>
   </div></aside></div>`;
   await renderList($('#uads'), { sellerId: uid });
 }
@@ -311,7 +311,7 @@ async function viewUser(uid) {
 function viewLogin() {
   const next = qs().next || '/';
   if (user) { go(next); return; }
-  document.title = `${t('login')} — Soko`;
+  document.title = `${t('login')} — Byzlo`;
   app.innerHTML = `<div class="panel"><h2 style="margin-top:0">${t('loginTitle')}</h2>
   <form id="f1"><div class="field"><label>${t('email')}</label><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div><button class="btn btn-primary btn-block">${t('sendCode')}</button></form>
   <form id="f2" hidden><p class="muted" id="sentTo"></p><div class="field"><label>${t('code')}</label><input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" style="letter-spacing:4px;font-size:20px"></div><button class="btn btn-primary btn-block">${t('verify')}</button></form>
@@ -351,7 +351,7 @@ async function viewMy() {
 
 async function viewFav() {
   if (!requireLogin()) return;
-  document.title = `${t('favorites')} — Soko`;
+  document.title = `${t('favorites')} — Byzlo`;
   app.innerHTML = `<h1>${t('favorites')}</h1><div id="fv">${skelGrid(4)}</div>`;
   await loadFavs();
   const ids = [...favs];
@@ -363,7 +363,7 @@ async function viewFav() {
 /* ---------------- chat ---------------- */
 async function viewChats(activeId) {
   if (!requireLogin()) return;
-  document.title = `${t('messages')} — Soko`;
+  document.title = `${t('messages')} — Byzlo`;
   const { data: convs } = await sb.from('conversations').select('*').or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order('last_message_at', { ascending: false, nullsFirst: false });
   const list = convs || [];
   const lids = [...new Set(list.map((c) => c.listing_id))];
@@ -374,7 +374,7 @@ async function viewChats(activeId) {
   ]);
   const L = Object.fromEntries((ls || []).map((x) => [x.id, x])), P = Object.fromEntries((ps || []).map((x) => [x.id, x]));
   const other = (c) => P[c.buyer_id === user.id ? c.seller_id : c.buyer_id];
-  const pname = (p) => p?.company_name || p?.full_name || 'Soko user';
+  const pname = (p) => p?.company_name || p?.full_name || 'Byzlo user';
   app.innerHTML = `<h1>${t('messages')}</h1><div class="chatlay" style="${activeId ? '--convs:none' : '--thread:none'}">
     <div class="convs">${list.length ? list.map((c) => { const l = L[c.listing_id]; const ph = l && firstPhoto(l); return `<a class="conv ${c.id === activeId ? 'on' : ''}" href="#/chat/${c.id}"><div class="cph" ${ph ? `style="background-image:url('${esc(ph)}')"` : ''}></div><div class="cm"><div><b>${esc(pname(other(c)))}</b></div><div class="small">${esc(l?.title || '')}</div><div class="small muted">${esc(c.last_message || '')}</div></div></a>`; }).join('') : `<div class="empty">${t('noChats')}</div>`}</div>
     <div class="thread" id="thread">${activeId ? '' : `<div class="empty" style="margin:auto">💬<br>${t('noChats')}</div>`}</div></div>`;
@@ -421,7 +421,7 @@ async function viewChats(activeId) {
 /* ---------------- post an ad ---------------- */
 async function viewPost() {
   if (!requireLogin()) return;
-  document.title = `${t('postAd')} — Soko`;
+  document.title = `${t('postAd')} — Byzlo`;
   const st = { photos: [], place: null, catId: null };
   const leafs = cats.filter((c) => !cats.some((x) => x.parent_id === c.id));
   const opts = roots().map((r) => `<optgroup label="${esc(catName(r))}">${leafs.filter((c) => chain(c.id)[0]?.id === r.id).map((c) => `<option value="${c.id}">${esc(chain(c.id).slice(1).map(catName).join(' › ') || catName(c))}</option>`).join('')}</optgroup>`).join('');
