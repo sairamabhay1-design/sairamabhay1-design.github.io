@@ -69,8 +69,8 @@ function shell(email){
   $('#lo').onclick=async(e)=>{e.preventDefault();await sb.auth.signOut();boot()};
   render();
 }
-function badges(){ if(!stats) return; const set=(k,n)=>{const e=$('#bd-'+k); if(e){e.hidden=!n;e.textContent=n}}; set('pending',stats.pending); set('reports',stats.reports_open); set('support',stats.tickets_open); }
-async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(error) throw error; stats=data; badges(); return data; }
+function badges(){ if(!stats) return; const set=(k,n)=>{const e=$('#bd-'+k); if(e){e.hidden=!n;e.textContent=n}}; set('pending',stats.pending); set('reports',stats.reports_open); set('support',stats.tickets_open); set('verify',stats.verif_pending); }
+async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(error) throw error; stats=data; if(NAV[ROLE].includes('verify')){ const v=await sb.rpc('staff_verifications'); stats.verif_pending=(v.data||[]).filter(x=>x.status==='pending').length; } badges(); return data; }
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
