@@ -173,7 +173,8 @@ async function banners(m){
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').delete().eq('id',b.dataset.del);render()});
 }
 async function prices(m){
-  const [{data:p,error},{data:log}]=await Promise.all([sb.from('vas_prices').select('*').order('amount_paise'),sb.from('vas_price_log').select('*').order('changed_at',{ascending:false}).limit(20)]); if(error) throw error;
+  const [{data:p,error},{data:log},{data:plans},{data:sl}]=await Promise.all([sb.from('vas_prices').select('*').order('amount_paise'),sb.from('vas_price_log').select('*').order('changed_at',{ascending:false}).limit(20),sb.from('plans').select('*').order('sort'),sb.from('subscriptions').select('status,price_paid,ends_at').in('status',['active','expired'])]); if(error) throw error;
+  const subs={active:(sl||[]).filter(x=>x.status==='active'&&new Date(x.ends_at)>new Date()).length,revenue:(sl||[]).reduce((n,x)=>n+Number(x.price_paid||0),0)};
   m.innerHTML=`<h1>Prices</h1><p class="sub">Paid services sellers can buy. Changes apply to new purchases right away; ones already bought are not affected.</p>
   <table><tr><th>Service</th><th>Price (₹)</th><th>Days</th><th>On sale</th><th></th></tr>
   ${p.map(x=>`<tr><td><b>${esc(x.label)}</b><br><small style="color:var(--muted)">${esc(x.tier)}</small></td>
@@ -182,7 +183,20 @@ async function prices(m){
    <td><input type="checkbox" id="po_${x.tier}" ${x.active?'checked':''}></td>
    <td><button class="btn p" data-save="${esc(x.tier)}">Save</button> <span class="err" id="pe_${x.tier}"></span></td></tr>`).join('')}</table>
   <div class="card" style="margin-top:14px"><h3>Price change history</h3>${(log||[]).length?(log||[]).map(l=>`<div class="hl"><span>${esc(l.tier)}: ${inr(l.old_paise/100)} / ${l.old_days}d → <b>${inr(l.new_paise/100)} / ${l.new_days}d</b></span><em style="font-weight:400;color:var(--muted)">${new Date(l.changed_at).toLocaleString('en-IN')}</em></div>`).join(''):'<div class="empty">No changes yet</div>'}</div>
+  <h1 style="margin-top:26px">Pro plans</h1><p class="sub">Monthly plans for sellers and buyers. Active now: <b>${subs.active}</b> · Plan revenue: <b>${inr(subs.revenue)}</b></p>
+  <table><tr><th>Plan</th><th>Price (₹)</th><th>Days</th><th>Free boosts</th><th>Ad limit*</th><th>On sale</th><th></th></tr>
+  ${(plans||[]).map(x=>`<tr><td><b>${esc(x.name)}</b><br><small style="color:var(--muted)">${esc(x.code)} · ${esc(x.audience)}</small></td>
+   <td><input type="number" min="1" value="${x.price_paise/100}" id="qa_${x.code}" style="width:100px"></td>
+   <td><input type="number" min="1" max="365" value="${x.days}" id="qd_${x.code}" style="width:70px"></td>
+   <td><input type="number" min="0" value="${x.boost_credits}" id="qc_${x.code}" style="width:70px"></td>
+   <td><input type="number" min="1" value="${x.ad_limit}" id="ql_${x.code}" style="width:90px"></td>
+   <td><input type="checkbox" id="qo_${x.code}" ${x.active?'checked':''}></td>
+   <td><button class="btn p" data-psave="${esc(x.code)}">Save</button> <span class="err" id="qe_${x.code}"></span></td></tr>`).join('')}</table>
+  <p class="sub" style="margin-top:8px">*Ad limit applies in limited categories (pets, jobs). Changes apply to new purchases.</p>
   <p class="sub" style="margin-top:12px">Website prices page (about) is separate — update it when you change prices.</p>`;
+  m.querySelectorAll('[data-psave]').forEach(b=>b.onclick=async()=>{const c=b.dataset.psave,e=$('#qe_'+c);e.textContent='';
+    const {error}=await sb.rpc('owner_set_plan',{p_code:c,p_price_paise:Math.round(Number($('#qa_'+c).value)*100),p_days:+$('#qd_'+c).value,p_credits:+$('#qc_'+c).value,p_ad_limit:+$('#ql_'+c).value,p_active:$('#qo_'+c).checked});
+    if(error) return e.textContent=error.message; render();});
   m.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const t=b.dataset.save,e=$('#pe_'+t);e.textContent='';
     const rupees=Number($('#pa_'+t).value),days=Number($('#pd_'+t).value);
     if(!(rupees>=1)||!Number.isInteger(days)) return e.textContent='Check price/days';
