@@ -618,6 +618,17 @@ async function route() {
   app.innerHTML = `<div class="empty"><h3>404</h3><a href="#/">${t('home')}</a></div>`;
 }
 
+// Invite links: byzlo.com/?ref=CODE → remember, apply once the visitor is logged in.
+const REF_KEY = 'byzlo-ref';
+try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[A-Za-z0-9]{4,12}$/.test(r)) localStorage.setItem(REF_KEY, r.toUpperCase()); } catch {}
+async function claimRef() {
+  let code = null; try { code = localStorage.getItem(REF_KEY); } catch {}
+  if (!code || !user) return;
+  const { error } = await sb.rpc('claim_referral', { p_code: code });
+  try { localStorage.removeItem(REF_KEY); } catch {}
+  if (!error) toast('Invite code applied — post your first ad to get a free boost!');
+}
+
 (async function boot() {
   $('#cityIn').value = localStorage.getItem('soko-city') || '';
   const [{ data: s }] = await Promise.all([sb.auth.getSession(), loadCats()]);
@@ -625,9 +636,10 @@ async function route() {
   await loadFavs();
   applyChrome();
   refreshUnread();
+  claimRef();
   sb.auth.onAuthStateChange(async (_e, session) => {
     const was = user?.id; user = session?.user || null;
-    if (was !== user?.id) { await loadFavs(); applyChrome(); refreshUnread(); }
+    if (was !== user?.id) { await loadFavs(); applyChrome(); refreshUnread(); claimRef(); }
   });
   window.addEventListener('hashchange', route);
   route();
