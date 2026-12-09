@@ -495,6 +495,78 @@ async function viewPost() {
   };
 }
 
+
+/* ---------------- bulk upload (pro sellers) ---------------- */
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+async function viewBulk() {
+  if (!requireLogin()) return;
+  document.title = 'Bulk upload — Byzlo';
+  const sample = 'title,price,category,city,area,description,photos\n"Samsung Galaxy S21 128GB",18500,mobile-phones,Delhi,Laxmi Nagar,"Good condition, bill available",s21-front.jpg|s21-back.jpg';
+  app.innerHTML = `<div style="max-width:820px;margin:24px auto"><h1 style="margin:0 0 6px">Bulk upload</h1>
+  <p class="muted">For shops and pro sellers: post many ads at once. 1) Fill a CSV (Excel → Save as CSV). 2) Pick the CSV and all the photos it names. Every ad needs at least one real photo. Max 100 ads per upload.</p>
+  <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:14px;display:grid;gap:12px">
+   <div><b>CSV columns</b>: <code>title, price, category, city, area, description, photos</code> — <i>category</i> = category slug or name, <i>photos</i> = file names separated by <code>|</code>.
+   <a href="#" id="dl">Download sample CSV</a></div>
+   <label>CSV file <input type="file" id="csv" accept=".csv,text/csv"></label>
+   <label>Photos <input type="file" id="ph" accept="image/*" multiple></label>
+   <button class="btn btn-primary" id="go">Check & upload</button>
+   <div id="out" class="small"></div></div></div>`;
+  $('#dl').onclick = (e) => { e.preventDefault(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' })); a.download = 'byzlo-bulk-sample.csv'; a.click(); };
+  $('#go').onclick = async () => {
+    const out = $('#out'); const csvF = $('#csv').files[0];
+    if (!csvF) return (out.textContent = 'Pick a CSV file first.');
+    const photos = new Map([...$('#ph').files].map((f) => [f.name.toLowerCase(), f]));
+    const rows = parseCsv(await csvF.text());
+    const head = rows.shift().map((h) => h.trim().toLowerCase());
+    const col = (r, k) => (r[head.indexOf(k)] ?? '').trim();
+    if (!['title', 'price', 'category', 'photos'].every((k) => head.includes(k))) return (out.textContent = 'CSV must have at least: title, price, category, photos.');
+    const todo = rows.slice(0, 100); const log = []; let ok = 0;
+    $('#go').disabled = true;
+    for (const [i, r] of todo.entries()) {
+      const n = i + 2; const title = col(r, 'title'); const price = Number(col(r, 'price').replace(/[^0-9.]/g, '')) || 0;
+      const ck = col(r, 'category').toLowerCase();
+      const cat = catBySlug[ck] || cats.find((c) => (c.name || '').toLowerCase() === ck);
+      const files = col(r, 'photos').split('|').map((x) => photos.get(x.trim().toLowerCase())).filter(Boolean);
+      if (title.length < 3) { log.push(`Row ${n}: skipped — title missing`); continue; }
+      if (!cat) { log.push(`Row ${n}: skipped — unknown category "${col(r, 'category')}"`); continue; }
+      if (!files.length) { log.push(`Row ${n}: skipped — no matching photo`); continue; }
+      out.textContent = `Uploading ${i + 1}/${todo.length}…`;
+      try {
+        const urls = [];
+        for (const f of files.slice(0, 10)) {
+          const ext = (f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+          const path = `${Date.now()}-${Math.random().toString(36).slice(2, 12)}.${ext}`;
+          const up = await sb.storage.from('listing-photos').upload(path, f, { contentType: f.type, upsert: false });
+          if (up.error) throw up.error;
+          urls.push(sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
+        }
+        const ins = await sb.from('listings').insert({
+          seller_id: user.id, category_id: cat.id, title: title.slice(0, 120), description: col(r, 'description').slice(0, 4000),
+          price, specs: {}, status: 'active', promote_tier: 'free', city: col(r, 'city') || null, area: col(r, 'area') || col(r, 'city') || null,
+          locality: col(r, 'area') || null, precise_location: false, show_phone: false, auto_renew: false, delivery_enabled: false,
+        }).select('id').single();
+        if (ins.error) throw ins.error;
+        await sb.from('listing_photos').insert(urls.map((url, k) => ({ listing_id: ins.data.id, url, sort_order: k, media_type: 'image' })));
+        ok++; log.push(`Row ${n}: ✓ posted`);
+      } catch (err) { log.push(`Row ${n}: failed — ${err.message || err}`); }
+    }
+    $('#go').disabled = false;
+    out.innerHTML = `<b>${ok} of ${todo.length} ads posted.</b> Ads with risky words — or more than 10 in an hour from an unverified account — go to a quick review first. Verified (KYC) sellers skip the hourly limit.<br>` + log.map(esc).join('<br>') + (ok ? `<br><a href="#/my">See my ads →</a>` : '');
+  };
+}
+
 /* ---------------- router ---------------- */
 async function viewHelp() {
   if (!requireLogin()) return;
@@ -542,6 +614,7 @@ async function route() {
   if ((r = m(/^\/chat\/([0-9a-f-]{36})$/))) return viewChats(r[1]);
   if (h === '/post') return viewPost();
   if (h === '/help') return viewHelp();
+  if (h === '/bulk') return viewBulk();
   app.innerHTML = `<div class="empty"><h3>404</h3><a href="#/">${t('home')}</a></div>`;
 }
 
