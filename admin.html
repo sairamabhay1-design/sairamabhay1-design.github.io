@@ -40,7 +40,7 @@ const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 const inr=(n)=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN');
 const ago=(d)=>{const s=(Date.now()-new Date(d))/1000;return s<3600?Math.max(1,s/60|0)+'m':s<86400?(s/3600|0)+'h':(s/86400|0)+'d'};
 let view='dash', stats=null, ROLE=null;
-const NAV={owner:['dash','biz','prices','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
+const NAV={owner:['dash','biz','prices','push','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
 const ROLE_NAME={owner:'Owner',support:'Support team',moderator:'Moderator'};
 
 async function boot(){
@@ -63,7 +63,7 @@ function loginView(){
 }
 function shell(email){
   root.innerHTML=`<aside class="side"><div class="brand"><i>B</i><span>Byzlo Admin</span></div>
-  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['prices','🏷️','Prices'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
+  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['prices','🏷️','Prices'],['push','📣','Push'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
   <div class="foot"><span class="badge b-pro">${ROLE_NAME[ROLE]}</span><br>${esc(email)}<br><a href="#" id="lo">Log out</a> · <a href="/" target="_blank">Site</a></div></aside><main id="m"></main>`;
   document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
   $('#lo').onclick=async(e)=>{e.preventDefault();await sb.auth.signOut();boot()};
@@ -74,7 +74,7 @@ async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(e
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
-  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
+  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
 }
 async function dash(m){
   const s=await loadStats(); const max=Math.max(1,...s.daily.map(d=>d.n));
@@ -202,6 +202,24 @@ async function prices(m){
     if(!(rupees>=1)||!Number.isInteger(days)) return e.textContent='Check price/days';
     const {error}=await sb.rpc('owner_set_vas_price',{p_tier:t,p_amount_paise:Math.round(rupees*100),p_days:days,p_active:$('#po_'+t).checked});
     if(error) return e.textContent=error.message; render();});
+}
+async function push(m){
+  const {data:hist}=await sb.from('push_campaigns').select('*').order('created_at',{ascending:false}).limit(20);
+  m.innerHTML=`<h1>Push notifications</h1><p class="sub">Send a message to app users' phones. Keep it useful — too many messages make people turn notifications off.</p>
+  <div class="card" style="margin-bottom:14px"><div class="form">
+   <input id="p_t" class="full" maxlength="65" placeholder="Title (max 65) — e.g. Diwali sale: boost your ad at half price">
+   <textarea id="p_b" class="full" rows="3" maxlength="240" placeholder="Message (max 240)"></textarea>
+   <input id="p_c" placeholder="City (empty = all India)">
+   <select id="p_a"><option value="all">Everyone</option><option value="sellers">Sellers (have a live ad)</option><option value="buyers">Buyers (no ads yet)</option></select>
+   <div class="full"><button class="btn" id="p_prev">Count recipients</button> <button class="btn p" id="p_send">Send</button> <span id="p_info" class="sub"></span> <span class="err" id="p_err"></span></div>
+  </div></div>
+  <div class="card"><h3>Sent</h3>${(hist||[]).length?(hist||[]).map(h=>`<div class="hl"><span><b>${esc(h.title)}</b> — ${esc(h.body)}<br><small style="color:var(--muted)">${esc(h.city||'All India')} · ${esc(h.audience)}</small></span><em>${h.recipients} people<br><small style="font-weight:400;color:var(--muted)">${new Date(h.created_at).toLocaleString('en-IN')}</small></em></div>`).join(''):'<div class="empty">Nothing sent yet</div>'}</div>`;
+  const args=()=>({p_city:$('#p_c').value.trim()||null,p_audience:$('#p_a').value});
+  $('#p_prev').onclick=async()=>{$('#p_err').textContent='';const {data,error}=await sb.rpc('owner_campaign_preview',args());if(error) return $('#p_err').textContent=error.message;$('#p_info').textContent=data+' people will get it';};
+  $('#p_send').onclick=async()=>{$('#p_err').textContent='';const title=$('#p_t').value.trim(),body=$('#p_b').value.trim();
+    const {data:n}=await sb.rpc('owner_campaign_preview',args());
+    if(!confirm(`Send "${title}" to ${n||0} people now?`)) return;
+    const {data,error}=await sb.rpc('owner_send_campaign',{p_title:title,p_body:body,...args()}); if(error) return $('#p_err').textContent=error.message; render();};
 }
 async function biz(m){
   const {data:b,error}=await sb.rpc('owner_business'); if(error) throw error;
