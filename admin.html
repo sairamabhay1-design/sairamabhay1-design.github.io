@@ -39,40 +39,42 @@ const $=(s)=>document.querySelector(s), root=$('#root');
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=(n)=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN');
 const ago=(d)=>{const s=(Date.now()-new Date(d))/1000;return s<3600?Math.max(1,s/60|0)+'m':s<86400?(s/3600|0)+'h':(s/86400|0)+'d'};
-let view='dash', stats=null;
+let view='dash', stats=null, ROLE=null;
+const NAV={owner:['dash','biz','listings','pending','reports','support','users','banners','team'],support:['dash','support','reports','pending','users'],moderator:['dash','pending','reports']};
+const ROLE_NAME={owner:'Owner',support:'Support team',moderator:'Moderator'};
 
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session) return loginView();
-  const {data:ok}=await sb.rpc('is_soko_admin');
-  if(!ok){root.innerHTML=`<div class="login"><h1>No access</h1><p class="sub">${esc(session.user.email)} is not an admin.</p><button class="btn" id="lo">Log out</button></div>`;$('#lo').onclick=async()=>{await sb.auth.signOut();boot()};return}
+  const {data:me}=await sb.rpc('staff_me'); ROLE=me&&me.role;
+  if(!ROLE){root.innerHTML=`<div class="login"><h1>No access</h1><p class="sub">${esc(session.user.email)} does not have staff access. Ask the owner to add this email or phone in Team.</p><button class="btn" id="lo">Log out</button></div>`;$('#lo').onclick=async()=>{await sb.auth.signOut();boot()};return}
   shell(session.user.email);
 }
 function loginView(){
   root.innerHTML=`<div class="login"><h1>Byzlo Admin</h1><p class="sub">Sign in with your admin email.</p>
-  <input id="em" type="email" placeholder="you@email.com" autocomplete="email"><div id="codeRow" hidden><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code from email (8 digits)" style="letter-spacing:3px;font-size:18px"></div>
+  <input id="em" type="email" placeholder="you@email.com" autocomplete="email"><div id="codeRow" hidden><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Enter code" style="letter-spacing:3px;font-size:18px"></div>
   <div class="err" id="er"></div><button class="btn p" id="go">Send code</button></div>`;
   let sent=false;
   $('#go').onclick=async()=>{
     const email=$('#em').value.trim(); $('#er').textContent='';
-    if(!sent){const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}}); if(error) return $('#er').textContent=error.message; sent=true;$('#codeRow').hidden=false;$('#go').textContent='Verify';$('#cd').focus();}
+    if(!sent){const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}}); if(error) return $('#er').textContent=error.message; sent=true;$('#codeRow').hidden=false;$('#go').textContent='Verify';$('#cd').focus();}
     else{const {error}=await sb.auth.verifyOtp({email,token:$('#cd').value.trim(),type:'email'}); if(error) return $('#er').textContent=error.message; boot();}
   };
 }
 function shell(email){
   root.innerHTML=`<aside class="side"><div class="brand"><i>B</i><span>Byzlo Admin</span></div>
-  ${[['dash','📊','Dashboard'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['users','👥','Users'],['banners','🖼️','Banner ads']].map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
-  <div class="foot">${esc(email)}<br><a href="#" id="lo">Log out</a> · <a href="/" target="_blank">Site</a></div></aside><main id="m"></main>`;
+  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
+  <div class="foot"><span class="badge b-pro">${ROLE_NAME[ROLE]}</span><br>${esc(email)}<br><a href="#" id="lo">Log out</a> · <a href="/" target="_blank">Site</a></div></aside><main id="m"></main>`;
   document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
   $('#lo').onclick=async(e)=>{e.preventDefault();await sb.auth.signOut();boot()};
   render();
 }
-function badges(){ if(!stats) return; const set=(k,n)=>{const e=$('#bd-'+k); if(e){e.hidden=!n;e.textContent=n}}; set('pending',stats.pending); set('reports',stats.reports_open); }
+function badges(){ if(!stats) return; const set=(k,n)=>{const e=$('#bd-'+k); if(e){e.hidden=!n;e.textContent=n}}; set('pending',stats.pending); set('reports',stats.reports_open); set('support',stats.tickets_open); }
 async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(error) throw error; stats=data; badges(); return data; }
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
-  try{ await ({dash,listings:()=>listings('all'),pending:()=>listings('pending'),reports,users,banners})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
+  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
 }
 async function dash(m){
   const s=await loadStats(); const max=Math.max(1,...s.daily.map(d=>d.n));
@@ -129,6 +131,60 @@ async function banners(m){
     const {error}=await sb.from('home_banners').insert(row); if(error) return alertMsg(error.message); render();};
   m.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').update({active:b.dataset.on!=='true'}).eq('id',b.dataset.tog);render()});
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').delete().eq('id',b.dataset.del);render()});
+}
+async function biz(m){
+  const {data:b,error}=await sb.rpc('owner_business'); if(error) throw error;
+  const k=(l,v,d='')=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const maxR=Math.max(1,...b.monthly.map(x=>+x.rev)), maxA=Math.max(1,...b.monthly.map(x=>x.ads));
+  const tbl=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${head.length}" class="empty">No data yet</td></tr>`}</table>`;
+  m.innerHTML=`<h1>Business</h1><p class="sub">Owner only · money, cities and demand.</p>
+  <div class="kpis">${k('Revenue this month',inr(b.revenue_month))}${k('Revenue this year',inr(b.revenue_year))}${k('Revenue all time',inr(b.revenue_total),b.paid_count+' payments')}${k('Unpaid checkouts',b.unpaid_attempts,'started, not paid')}${k('Safe Deal volume',inr(b.safe_deal_gmv))}${k('Chats',b.chats.conversations,b.chats.conv_30d+' in 30 days')}${k('Messages',b.chats.messages,b.chats.offers+' price offers')}${k('Ads with a chat',b.chats.ads_with_chat)}</div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+   <div class="card"><h3>Revenue by month (₹)</h3><div class="bars">${b.monthly.map(x=>`<div><small>${+x.rev?Math.round(x.rev):''}</small><span style="height:${x.rev/maxR*120}px;background:#16a34a"></span>${x.m.split(' ')[0]}</div>`).join('')}</div></div>
+   <div class="card"><h3>New ads & chats by month</h3><div class="bars">${b.monthly.map(x=>`<div><small>${x.ads||''}</small><span style="height:${x.ads/maxA*120}px"></span>${x.m.split(' ')[0]}</div>`).join('')}</div></div></div>
+  <div class="card" style="margin-bottom:12px"><h3>Which paid service people buy</h3>${tbl(['Service','Price','Paid','Tried','Revenue'],b.by_service.map(s=>`<tr><td><b>${esc(s.label)}</b></td><td>${inr(s.price)}</td><td>${s.paid}</td><td>${s.attempts}</td><td><b>${inr(s.rev)}</b></td></tr>`))}</div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr">
+   <div class="card"><h3>Cities — ads, chats, revenue</h3>${tbl(['City','Ads','30 days','Chats','Revenue'],b.by_city.map(c=>`<tr><td><b>${esc(c.city)}</b></td><td>${c.ads}</td><td>${c.ads_30d}</td><td>${c.chats}</td><td>${inr(c.rev)}</td></tr>`))}</div>
+   <div class="card"><h3>Top areas (localities)</h3>${tbl(['Area','City','Ads'],b.by_area.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td>${esc(a.city)}</td><td>${a.ads}</td></tr>`))}</div></div>
+  ${b.yearly.length?`<div class="card" style="margin-top:12px"><h3>Yearly</h3>${tbl(['Year','Payments','Revenue'],b.yearly.map(y=>`<tr><td>${y.y}</td><td>${y.n}</td><td><b>${inr(y.rev)}</b></td></tr>`))}</div>`:''}
+  <p class="sub" style="margin-top:14px">Chat numbers are counts only — private message text is never shown here.</p>`;
+}
+async function support(m,status='open'){
+  const {data,error}=await sb.rpc('staff_tickets',{p_status:status}); if(error) throw error;
+  m.innerHTML=`<h1>Support</h1><p class="sub">Questions and problems from users. Reply here — the user sees it in Help.</p>
+  <div class="tools">${['open','pending','closed','all'].map(f=>`<button class="chip ${f===status?'on':''}" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
+  ${data.length?`<table><tr><th>Ticket</th><th>User</th><th>Contact</th><th>Status</th><th>Updated</th><th></th></tr>${data.map(t=>`<tr><td><b>${esc(t.subject)}</b><br><small style="color:var(--muted)">${esc((t.last_msg||'').slice(0,90))}</small></td><td>${esc(t.user_name||'—')}</td><td><small>${esc(t.user_email||'')}<br>${esc(t.user_phone||'')}</small></td>
+  <td>${{open:'<span class="badge b-pend">Open</span>',pending:'<span class="badge b-pro">Replied</span>',closed:'<span class="badge b-ok">Closed</span>'}[t.status]}</td><td>${ago(t.updated_at)} ago</td><td><button class="btn p" data-open="${t.id}">Open</button></td></tr>`).join('')}</table>`:'<div class="empty">No tickets here 🎉</div>'}<div id="thread"></div>`;
+  m.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>support(m,b.dataset.f));
+  m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>thread(b.dataset.open,m,status));
+}
+async function thread(id,m,status){
+  const t=$('#thread'); const {data,error}=await sb.rpc('staff_ticket_thread',{p_id:id}); if(error) return alertMsg(error.message);
+  t.innerHTML=`<div class="card" style="margin-top:14px"><h3>Conversation</h3>${data.map(x=>`<div style="display:flex;justify-content:${x.is_staff?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:70%;padding:9px 12px;border-radius:12px;background:${x.is_staff?'#e0e7ff':'#f1f5f9'}"><small style="color:var(--muted)">${esc(x.sender)} · ${ago(x.created_at)} ago</small><br>${esc(x.body)}</div></div>`).join('')}
+  <textarea id="rp" rows="3" style="width:100%;margin-top:10px" placeholder="Write a reply"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn p" id="send">Send reply</button><button class="btn g" id="close">Mark solved</button></div></div>`;
+  $('#send').onclick=async()=>{const {error}=await sb.rpc('staff_ticket_reply',{p_id:id,p_body:$('#rp').value,p_status:null}); if(error) return alertMsg(error.message); thread(id,m,status)};
+  $('#close').onclick=async()=>{await sb.rpc('staff_ticket_reply',{p_id:id,p_body:$('#rp').value,p_status:'closed'}); support(m,status)};
+  t.scrollIntoView({behavior:'smooth'});
+}
+async function team(m){
+  const {data,error}=await sb.rpc('owner_staff_list'); if(error) throw error;
+  m.innerHTML=`<h1>Team & access</h1><p class="sub">Add the people you hire. They sign in at byzlo.com/admin.html with this email (or the phone on their Byzlo account) and only see what their role allows.</p>
+  <div class="card" style="margin-bottom:14px"><h3>Add a team member</h3><div class="form">
+   <input id="s_n" placeholder="Name"><select id="s_r"><option value="support">Support team — tickets, reports, users, moderation</option><option value="moderator">Moderator — moderation and reports only</option><option value="owner">Owner — everything incl. money</option></select>
+   <input id="s_e" type="email" placeholder="Email"><input id="s_p" placeholder="Phone (optional, +91…)">
+   <div class="full"><button class="btn p" id="s_add">Give access</button></div></div></div>
+  <table><tr><th>Name</th><th>Email / phone</th><th>Role</th><th>Status</th><th>Last seen</th><th></th></tr>${data.map(s=>`<tr><td><b>${esc(s.name||'—')}</b></td><td><small>${esc(s.email||'')}<br>${esc(s.phone||'')}</small></td><td>${ROLE_NAME[s.role]}</td>
+   <td>${s.active?'<span class="badge b-ok">Active</span>':'<span class="badge">Blocked</span>'}</td><td>${s.last_seen_at?ago(s.last_seen_at)+' ago':'never'}</td>
+   <td style="white-space:nowrap">${s.role==='owner'&&s.user_id?'' :`<button class="btn" data-tog="${s.id}">${s.active?'Block':'Unblock'}</button> <button class="btn r" data-del="${s.id}">Remove</button>`}</td></tr>`).join('')}</table>
+  <div class="card" style="margin-top:14px"><h3>What each role can see</h3>
+   <div class="hl"><span><b>Owner</b></span><em style="font-weight:400">Everything: business & revenue, team, banners, plus all staff tools</em></div>
+   <div class="hl"><span><b>Support team</b></span><em style="font-weight:400">Support tickets, reports, moderation, user lookup (name, email, phone)</em></div>
+   <div class="hl"><span><b>Moderator</b></span><em style="font-weight:400">Moderation queue and reports only</em></div></div>`;
+  $('#s_add').onclick=async()=>{const e=$('#s_e').value.trim(),p=$('#s_p').value.trim(); if(!e&&!p) return alertMsg('Add an email or phone');
+    const {error}=await sb.rpc('owner_staff_save',{p_id:null,p_name:$('#s_n').value.trim(),p_email:e,p_phone:p,p_role:$('#s_r').value,p_active:true}); if(error) return alertMsg(error.message); team(m)};
+  m.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const s=data.find(x=>x.id===b.dataset.tog); const {error}=await sb.rpc('owner_staff_save',{p_id:s.id,p_name:s.name,p_email:s.email,p_phone:s.phone,p_role:s.role,p_active:!s.active}); if(error) alertMsg(error.message); team(m)});
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove access?')) return; await sb.rpc('owner_staff_remove',{p_id:b.dataset.del}); team(m)});
 }
 boot();
 </script></body></html>

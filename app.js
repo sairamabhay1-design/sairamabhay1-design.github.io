@@ -343,7 +343,7 @@ async function viewMy() {
   const { data: p } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
   const name = p?.company_name || p?.full_name || user.email;
   app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:20px"><div class="seller"><div class="ava">${esc((name || 'S')[0])}</div><div><b>${esc(name)}</b><br><span class="small muted">${esc(user.email || '')}</span></div></div>
-  <div style="display:flex;gap:8px"><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
+  <div style="display:flex;gap:8px"><a class="btn btn-ghost" href="#/help">Help</a><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
   <h1>${t('myAds')}</h1><div class="tabs"><a href="#/my?tab=active" class="${tab === 'active' ? 'on' : ''}">${t('active')}</a><a href="#/my?tab=sold" class="${tab === 'sold' ? 'on' : ''}">${t('sold')}</a></div><div id="mine">${skelGrid(4)}</div>`;
   $('#out').onclick = async () => { await sb.auth.signOut(); go('/'); };
   const { data } = await sb.from('listings').select(LISTING_COLS).eq('seller_id', user.id).eq('status', tab).order('created_at', { ascending: false });
@@ -496,6 +496,33 @@ async function viewPost() {
 }
 
 /* ---------------- router ---------------- */
+async function viewHelp() {
+  if (!requireLogin()) return;
+  document.title = 'Help — Byzlo';
+  const { data: tickets } = await sb.from('support_tickets').select('id,subject,status,updated_at').order('updated_at', { ascending: false });
+  app.innerHTML = `<div style="max-width:720px;margin:24px auto"><h1 style="margin:0 0 6px">Help & support</h1><p class="muted">Tell us the problem — our support team replies here, usually within a day.</p>
+  <form id="hf" class="card" style="padding:16px;display:grid;gap:10px;border:1px solid var(--line);border-radius:14px">
+   <select name="cat"><option>Problem with an ad</option><option>Payment or Boost</option><option>Account or login</option><option>Report a scam</option><option>Other</option></select>
+   <input name="subject" required maxlength="140" placeholder="Short title">
+   <textarea name="body" required maxlength="4000" rows="4" placeholder="Describe what happened"></textarea>
+   <button class="btn btn-primary">Send to support</button></form>
+  <h3 style="margin-top:26px">Your requests</h3><div id="tl">${(tickets || []).map((x) => `<a class="card" href="#" data-t="${x.id}" style="display:flex;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:inherit"><b>${esc(x.subject)}</b><span class="small muted">${x.status === 'pending' ? '💬 Reply from support' : x.status === 'closed' ? '✓ Solved' : 'Waiting'}</span></a>`).join('') || '<p class="muted">No requests yet.</p>'}</div><div id="th"></div></div>`;
+  $('#hf').onsubmit = async (e) => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const { data: tk, error } = await sb.from('support_tickets').insert({ user_id: user.id, subject: f.get('subject'), category: f.get('cat'), contact: user.email }).select('id').single();
+    if (error) return alert(error.message);
+    await sb.from('support_messages').insert({ ticket_id: tk.id, sender_id: user.id, body: f.get('body') });
+    viewHelp();
+  };
+  app.querySelectorAll('[data-t]').forEach((a) => a.onclick = async (e) => {
+    e.preventDefault();
+    const { data: msgs } = await sb.from('support_messages').select('body,is_staff,created_at').eq('ticket_id', a.dataset.t).order('created_at');
+    $('#th').innerHTML = `<div style="margin-top:12px">${(msgs || []).map((m) => `<div style="display:flex;justify-content:${m.is_staff ? 'flex-start' : 'flex-end'};margin:6px 0"><div style="max-width:75%;padding:9px 12px;border-radius:12px;background:${m.is_staff ? '#e8f0fe' : '#f4f5f7'}"><span class="small muted">${m.is_staff ? 'Byzlo support' : 'You'}</span><br>${esc(m.body)}</div></div>`).join('')}
+    <form id="rf" style="display:flex;gap:8px;margin-top:8px"><input name="b" required maxlength="4000" placeholder="Reply" style="flex:1"><button class="btn btn-primary">Send</button></form></div>`;
+    $('#rf').onsubmit = async (ev) => { ev.preventDefault(); await sb.from('support_messages').insert({ ticket_id: a.dataset.t, sender_id: user.id, body: new FormData(ev.target).get('b') }); a.click(); };
+  });
+}
+
 async function route() {
   window.scrollTo(0, 0);
   $('#catMenu').hidden = true;
@@ -514,6 +541,7 @@ async function route() {
   if (h === '/chats') return viewChats(null);
   if ((r = m(/^\/chat\/([0-9a-f-]{36})$/))) return viewChats(r[1]);
   if (h === '/post') return viewPost();
+  if (h === '/help') return viewHelp();
   app.innerHTML = `<div class="empty"><h3>404</h3><a href="#/">${t('home')}</a></div>`;
 }
 
