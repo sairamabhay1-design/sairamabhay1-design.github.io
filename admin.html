@@ -40,7 +40,7 @@ const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 const inr=(n)=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN');
 const ago=(d)=>{const s=(Date.now()-new Date(d))/1000;return s<3600?Math.max(1,s/60|0)+'m':s<86400?(s/3600|0)+'h':(s/86400|0)+'d'};
 let view='dash', stats=null, ROLE=null;
-const NAV={owner:['dash','biz','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
+const NAV={owner:['dash','biz','prices','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
 const ROLE_NAME={owner:'Owner',support:'Support team',moderator:'Moderator'};
 
 async function boot(){
@@ -63,7 +63,7 @@ function loginView(){
 }
 function shell(email){
   root.innerHTML=`<aside class="side"><div class="brand"><i>B</i><span>Byzlo Admin</span></div>
-  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
+  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['prices','🏷️','Prices'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
   <div class="foot"><span class="badge b-pro">${ROLE_NAME[ROLE]}</span><br>${esc(email)}<br><a href="#" id="lo">Log out</a> · <a href="/" target="_blank">Site</a></div></aside><main id="m"></main>`;
   document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
   $('#lo').onclick=async(e)=>{e.preventDefault();await sb.auth.signOut();boot()};
@@ -74,7 +74,7 @@ async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(e
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
-  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
+  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
 }
 async function dash(m){
   const s=await loadStats(); const max=Math.max(1,...s.daily.map(d=>d.n));
@@ -138,19 +138,56 @@ async function verify(m){
 }
 async function banners(m){
   const {data,error}=await sb.from('home_banners').select('*').order('sort').order('created_at',{ascending:false}); if(error) throw error;
-  m.innerHTML=`<h1>Banner ads</h1><p class="sub">Company ads shown on the Byzlo home screen. Add, schedule and switch them on or off.</p>
+  const where=(b)=>b.city?`📍 ${esc(b.city)} (${b.radius_km} km)`:'📍 All India';
+  const ctr=(b)=>b.impressions?((b.clicks/b.impressions)*100).toFixed(1)+'% CTR':'';
+  m.innerHTML=`<h1>Banner ads</h1><p class="sub">Company ads on the Byzlo app home screen. Choose where they show, schedule them, and see views and taps.</p>
   <div class="card" style="margin-bottom:14px"><h3>New banner</h3><div class="form">
   <input id="b_t" placeholder="Title (e.g. Diwali sale — 20% off)"><input id="b_a" placeholder="Advertiser (company name)">
-  <input id="b_s" class="full" placeholder="Subtitle (optional)"><input id="b_i" placeholder="Image URL (1200×400 recommended)"><input id="b_l" placeholder="Link URL (where a tap goes)">
+  <input id="b_s" class="full" placeholder="Subtitle (optional)">
+  <label class="full">Image (1200×400, JPG/PNG, max 2 MB) <input id="b_f" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <input id="b_i" placeholder="…or image URL"><input id="b_l" placeholder="Link URL (where a tap goes)">
+  <div style="position:relative"><input id="b_city" placeholder="City / district (empty = all India)" autocomplete="off" style="width:100%"><div id="b_sug" class="card" style="position:absolute;z-index:5;left:0;right:0;padding:4px;display:none"></div></div>
+  <label>Radius km <input id="b_r" type="number" value="40" min="5" max="500" style="width:100px"></label>
   <label>Starts <input id="b_from" type="date"></label><label>Ends <input id="b_to" type="date"></label>
-  <div class="full"><button class="btn p" id="b_add">Add banner</button></div></div></div>
-  ${data.length?data.map(b=>`<div class="bn"><img src="${esc(b.image_url||'')}" onerror="this.style.visibility='hidden'"><div><b>${esc(b.title)}</b> ${b.active?'<span class="badge b-ok">Live</span>':'<span class="badge">Off</span>'}<br><small style="color:var(--muted)">${esc(b.advertiser||'')} ${b.starts_at?'· from '+b.starts_at.slice(0,10):''} ${b.ends_at?'· to '+b.ends_at.slice(0,10):''} · ${b.impressions} views · ${b.clicks} taps</small></div>
-  <div><button class="btn" data-tog="${b.id}" data-on="${b.active}">${b.active?'Turn off':'Turn on'}</button> <button class="btn r" data-del="${b.id}">Delete</button></div></div>`).join(''):'<div class="empty">No banners yet</div>'}`;
-  $('#b_add').onclick=async()=>{const title=$('#b_t').value.trim(); if(!title) return alertMsg('Title required');
-    const row={title,advertiser:$('#b_a').value.trim()||null,subtitle:$('#b_s').value.trim()||null,image_url:$('#b_i').value.trim()||null,link_url:$('#b_l').value.trim()||null,starts_at:$('#b_from').value||null,ends_at:$('#b_to').value||null};
-    const {error}=await sb.from('home_banners').insert(row); if(error) return alertMsg(error.message); render();};
+  <input id="b_sort" type="number" placeholder="Order (0 = first)">
+  <div class="full"><button class="btn p" id="b_add">Add banner</button> <span class="err" id="b_err"></span></div></div></div>
+  ${data.length?data.map(b=>`<div class="bn"><img src="${esc(b.image_url||'')}" onerror="this.style.visibility='hidden'"><div><b>${esc(b.title)}</b> ${b.active?'<span class="badge b-ok">Live</span>':'<span class="badge">Off</span>'}<br><small style="color:var(--muted)">${esc(b.advertiser||'')} · ${where(b)} ${b.starts_at?'· from '+b.starts_at.slice(0,10):''} ${b.ends_at?'· to '+b.ends_at.slice(0,10):''} · ${b.impressions} views · ${b.clicks} taps ${ctr(b)}</small></div>
+  <div><button class="btn" data-tog="${b.id}" data-on="${b.active}">${b.active?'Turn off':'Turn on'}</button> <button class="btn r" data-del="${b.id}">Delete</button></div></div>`).join(''):'<div class="empty">No banners yet. Add one above — it shows in the app within a minute.</div>'}`;
+  let pick=null;
+  const sug=$('#b_sug'); let tmr;
+  $('#b_city').oninput=()=>{pick=null;clearTimeout(tmr);const q=$('#b_city').value.trim();if(q.length<2){sug.style.display='none';return}
+    tmr=setTimeout(async()=>{const {data:p}=await sb.rpc('staff_place_search',{p_q:q});sug.innerHTML=(p||[]).map((x,i)=>`<div class="hl" style="cursor:pointer" data-i="${i}"><span>${esc(x.name)}</span><em style="font-weight:400;color:var(--muted)">${esc(x.kind)}</em></div>`).join('')||'<div class="empty">No match</div>';sug.style.display='block';
+      sug.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{pick=p[+d.dataset.i];$('#b_city').value=pick.name;sug.style.display='none'})},250)};
+  $('#b_add').onclick=async()=>{const er=$('#b_err');er.textContent='';const title=$('#b_t').value.trim(); if(!title) return er.textContent='Title required';
+    if($('#b_city').value.trim()&&!pick) return er.textContent='Pick the city from the list';
+    let image_url=$('#b_i').value.trim()||null; const f=$('#b_f').files[0];
+    if(f){ if(f.size>2*1024*1024) return er.textContent='Image over 2 MB';
+      const path=`b_${Date.now()}.${(f.name.split('.').pop()||'jpg').toLowerCase()}`;
+      const up=await sb.storage.from('banners').upload(path,f,{contentType:f.type}); if(up.error) return er.textContent=up.error.message;
+      image_url=sb.storage.from('banners').getPublicUrl(path).data.publicUrl; }
+    if(!image_url) return er.textContent='Add an image';
+    const row={title,advertiser:$('#b_a').value.trim()||null,subtitle:$('#b_s').value.trim()||null,image_url,link_url:$('#b_l').value.trim()||null,starts_at:$('#b_from').value||null,ends_at:$('#b_to').value||null,
+      sort:+$('#b_sort').value||0,city:pick?pick.name:null,lat:pick?pick.lat:null,lng:pick?pick.lng:null,radius_km:+$('#b_r').value||40};
+    const {error}=await sb.from('home_banners').insert(row); if(error) return er.textContent=error.message; render();};
   m.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').update({active:b.dataset.on!=='true'}).eq('id',b.dataset.tog);render()});
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').delete().eq('id',b.dataset.del);render()});
+}
+async function prices(m){
+  const [{data:p,error},{data:log}]=await Promise.all([sb.from('vas_prices').select('*').order('amount_paise'),sb.from('vas_price_log').select('*').order('changed_at',{ascending:false}).limit(20)]); if(error) throw error;
+  m.innerHTML=`<h1>Prices</h1><p class="sub">Paid services sellers can buy. Changes apply to new purchases right away; ones already bought are not affected.</p>
+  <table><tr><th>Service</th><th>Price (₹)</th><th>Days</th><th>On sale</th><th></th></tr>
+  ${p.map(x=>`<tr><td><b>${esc(x.label)}</b><br><small style="color:var(--muted)">${esc(x.tier)}</small></td>
+   <td><input type="number" min="1" step="1" value="${x.amount_paise/100}" id="pa_${x.tier}" style="width:110px"></td>
+   <td><input type="number" min="1" max="365" value="${x.days}" id="pd_${x.tier}" style="width:80px"></td>
+   <td><input type="checkbox" id="po_${x.tier}" ${x.active?'checked':''}></td>
+   <td><button class="btn p" data-save="${esc(x.tier)}">Save</button> <span class="err" id="pe_${x.tier}"></span></td></tr>`).join('')}</table>
+  <div class="card" style="margin-top:14px"><h3>Price change history</h3>${(log||[]).length?(log||[]).map(l=>`<div class="hl"><span>${esc(l.tier)}: ${inr(l.old_paise/100)} / ${l.old_days}d → <b>${inr(l.new_paise/100)} / ${l.new_days}d</b></span><em style="font-weight:400;color:var(--muted)">${new Date(l.changed_at).toLocaleString('en-IN')}</em></div>`).join(''):'<div class="empty">No changes yet</div>'}</div>
+  <p class="sub" style="margin-top:12px">Website prices page (about) is separate — update it when you change prices.</p>`;
+  m.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const t=b.dataset.save,e=$('#pe_'+t);e.textContent='';
+    const rupees=Number($('#pa_'+t).value),days=Number($('#pd_'+t).value);
+    if(!(rupees>=1)||!Number.isInteger(days)) return e.textContent='Check price/days';
+    const {error}=await sb.rpc('owner_set_vas_price',{p_tier:t,p_amount_paise:Math.round(rupees*100),p_days:days,p_active:$('#po_'+t).checked});
+    if(error) return e.textContent=error.message; render();});
 }
 async function biz(m){
   const {data:b,error}=await sb.rpc('owner_business'); if(error) throw error;
