@@ -95,9 +95,17 @@ async function listings(filter,q=''){
   ${data.length?`<table><tr><th></th><th>Ad</th><th>Price</th><th>Status</th><th>Seller</th><th>City</th><th>Views</th><th></th></tr>${data.map(l=>`<tr><td>${l.photo_url?`<img src="${esc(l.photo_url)}" loading="lazy">`:'<img>'}</td>
   <td><b>${esc(l.title)}</b><br><small style="color:var(--muted)">${ago(l.created_at)} ago ${l.promote_tier!=='free'?'<span class="badge b-pro">'+esc(l.promote_tier)+'</span>':''} ${l.reports?'<span class="badge b-bad">🚩 '+l.reports+'</span>':''} ${l.status==='sold'?'<span class="badge">Sold</span>':''}</small></td>
   <td>${inr(l.price)}</td><td>${rs(l.review_status)}</td><td>${esc(l.seller_name||'—')}</td><td>${esc(l.city||'—')}</td><td>${l.views??0}</td>
-  <td style="white-space:nowrap">${l.review_status!=='approved'&&l.review_status!=='auto_approved'?`<button class="btn g" data-a="approved" data-id="${l.id}">Approve</button> `:''}${l.review_status!=='rejected'?`<button class="btn r" data-a="rejected" data-id="${l.id}">Hide</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">Nothing here 🎉</div>'}`;
+  <td style="white-space:nowrap">${l.review_status!=='approved'&&l.review_status!=='auto_approved'?`<button class="btn g" data-a="approved" data-id="${l.id}">Approve</button> `:''}${l.review_status!=='rejected'?`<button class="btn r" data-a="rejected" data-id="${l.id}">Hide</button>`:''} <button class="btn" data-insp="${l.id}">Docs / Inspect</button></td></tr>`).join('')}</table>`:'<div class="empty">Nothing here 🎉</div>'}`;
   let t; $('#q').oninput=(e)=>{clearTimeout(t);t=setTimeout(()=>listings(filter,e.target.value),300)};
   m.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>listings(b.dataset.f,$('#q').value));
+  m.querySelectorAll('[data-insp]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.insp; const {data:docs}=await sb.from('listing_docs').select('kind,path').eq('listing_id',id);
+    for(const d of (docs||[])){ const {data:u}=await sb.storage.from('verification-docs').createSignedUrl(d.path,300); if(u) window.open(u.signedUrl,'_blank'); }
+    const note=prompt(`${(docs||[]).length} document(s) opened in new tabs.\nMark this vehicle as "Byzlo inspected"? Add a short note for buyers (or Cancel). Type CLEAR to remove the badge.`);
+    if(note===null) return;
+    const {error}=await sb.rpc('staff_mark_inspected',{p_listing:id,p_note:note==='CLEAR'?null:(note||null),p_clear:note==='CLEAR'});
+    alertMsg(error?error.message:(note==='CLEAR'?'Badge removed':'Marked as Byzlo inspected ✓'));
+  });
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('admin_set_review',{p_id:b.dataset.id,p_status:b.dataset.a}); if(error) return alertMsg(error.message); stats=null; await loadStats(); listings(filter,$('#q').value)});
 }
 function alertMsg(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;z-index:9';document.body.append(e);setTimeout(()=>e.remove(),3500)}
