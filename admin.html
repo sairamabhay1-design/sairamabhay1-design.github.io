@@ -137,8 +137,8 @@ async function verify(m){
   m.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const r=prompt('Reason for rejecting (the seller may see this):'); if(r===null)return; const {error:e}=await sb.rpc('staff_set_verification',{p_id:b.dataset.no,p_status:'rejected',p_reason:r||null}); if(e) return alert(e.message); render()});
 }
 async function banners(m){
-  const {data,error}=await sb.from('home_banners').select('*').order('sort').order('created_at',{ascending:false}); if(error) throw error;
-  const where=(b)=>b.city?`📍 ${esc(b.city)} (${b.radius_km} km)`:'📍 All India';
+  const [{data,error},{data:roots}]=await Promise.all([sb.from('home_banners').select('*').order('sort').order('created_at',{ascending:false}),sb.from('categories').select('slug,name').is('parent_id',null).order('sort_order')]); if(error) throw error;
+  const where=(b)=>(b.city?`📍 ${esc(b.city)} (${b.radius_km} km)`:'📍 All India')+(b.category_slug?` · 🏷️ ${esc(b.category_slug)}`:'');
   const ctr=(b)=>b.impressions?((b.clicks/b.impressions)*100).toFixed(1)+'% CTR':'';
   m.innerHTML=`<h1>Banner ads</h1><p class="sub">Company ads on the Byzlo app home screen. Choose where they show, schedule them, and see views and taps.</p>
   <div class="card" style="margin-bottom:14px"><h3>New banner</h3><div class="form">
@@ -148,6 +148,7 @@ async function banners(m){
   <input id="b_i" placeholder="…or image URL"><input id="b_l" placeholder="Link URL (where a tap goes)">
   <div style="position:relative"><input id="b_city" placeholder="City / district (empty = all India)" autocomplete="off" style="width:100%"><div id="b_sug" class="card" style="position:absolute;z-index:5;left:0;right:0;padding:4px;display:none"></div></div>
   <label>Radius km <input id="b_r" type="number" value="40" min="5" max="500" style="width:100px"></label>
+  <label>Category <select id="b_cat"><option value="">All (home screen)</option>${roots.map(c=>`<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join('')}</select></label>
   <label>Starts <input id="b_from" type="date"></label><label>Ends <input id="b_to" type="date"></label>
   <input id="b_sort" type="number" placeholder="Order (0 = first)">
   <div class="full"><button class="btn p" id="b_add">Add banner</button> <span class="err" id="b_err"></span></div></div></div>
@@ -167,7 +168,7 @@ async function banners(m){
       image_url=sb.storage.from('banners').getPublicUrl(path).data.publicUrl; }
     if(!image_url) return er.textContent='Add an image';
     const row={title,advertiser:$('#b_a').value.trim()||null,subtitle:$('#b_s').value.trim()||null,image_url,link_url:$('#b_l').value.trim()||null,starts_at:$('#b_from').value||null,ends_at:$('#b_to').value||null,
-      sort:+$('#b_sort').value||0,city:pick?pick.name:null,lat:pick?pick.lat:null,lng:pick?pick.lng:null,radius_km:+$('#b_r').value||40};
+      sort:+$('#b_sort').value||0,category_slug:$('#b_cat').value||null,city:pick?pick.name:null,lat:pick?pick.lat:null,lng:pick?pick.lng:null,radius_km:+$('#b_r').value||40};
     const {error}=await sb.from('home_banners').insert(row); if(error) return er.textContent=error.message; render();};
   m.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').update({active:b.dataset.on!=='true'}).eq('id',b.dataset.tog);render()});
   m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').delete().eq('id',b.dataset.del);render()});
@@ -232,12 +233,23 @@ async function activity(m){
   draw('');
   m.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.querySelectorAll('[data-w]').forEach(x=>x.classList.remove('on'));b.classList.add('on');draw(b.dataset.w);});
 }
+function downloadCsv(name,rows){
+  if(!rows||!rows.length) return alertMsg('No data yet');
+  const cols=Object.keys(rows[0]);
+  const q=v=>{const t=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+  const csv=[cols.join(','),...rows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=name+'-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
+}
 async function biz(m){
   const {data:b,error}=await sb.rpc('owner_business'); if(error) throw error;
+  setTimeout(()=>{const g=id=>document.getElementById(id);
+    if(g('csv_m')) g('csv_m').onclick=()=>downloadCsv('byzlo-monthly',b.monthly.map(x=>({month:x.m,revenue_inr:x.rev,new_ads:x.ads,chats:x.chats})));
+    if(g('csv_s')) g('csv_s').onclick=()=>downloadCsv('byzlo-services',b.by_service);
+    if(g('csv_c')) g('csv_c').onclick=()=>downloadCsv('byzlo-cities',b.by_city);},0);
   const k=(l,v,d='')=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
   const maxR=Math.max(1,...b.monthly.map(x=>+x.rev)), maxA=Math.max(1,...b.monthly.map(x=>x.ads));
   const tbl=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${head.length}" class="empty">No data yet</td></tr>`}</table>`;
-  m.innerHTML=`<h1>Business</h1><p class="sub">Owner only · money, cities and demand.</p>
+  m.innerHTML=`<h1>Business</h1><p class="sub">Owner only · money, cities and demand. <button class="btn" id="csv_m">⬇ Monthly CSV</button> <button class="btn" id="csv_s">⬇ Services CSV</button> <button class="btn" id="csv_c">⬇ Cities CSV</button></p>
   <div class="kpis">${k('Revenue this month',inr(b.revenue_month))}${k('Revenue this year',inr(b.revenue_year))}${k('Revenue all time',inr(b.revenue_total),b.paid_count+' payments')}${k('Unpaid checkouts',b.unpaid_attempts,'started, not paid')}${k('Safe Deal volume',inr(b.safe_deal_gmv))}${k('Chats',b.chats.conversations,b.chats.conv_30d+' in 30 days')}${k('Messages',b.chats.messages,b.chats.offers+' price offers')}${k('Ads with a chat',b.chats.ads_with_chat)}</div>
   <div class="grid2" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
    <div class="card"><h3>Revenue by month (₹)</h3><div class="bars">${b.monthly.map(x=>`<div><small>${+x.rev?Math.round(x.rev):''}</small><span style="height:${x.rev/maxR*120}px;background:#16a34a"></span>${x.m.split(' ')[0]}</div>`).join('')}</div></div>
