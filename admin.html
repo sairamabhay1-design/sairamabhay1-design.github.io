@@ -238,20 +238,32 @@ async function biz(m){
   ${b.yearly.length?`<div class="card" style="margin-top:12px"><h3>Yearly</h3>${tbl(['Year','Payments','Revenue'],b.yearly.map(y=>`<tr><td>${y.y}</td><td>${y.n}</td><td><b>${inr(y.rev)}</b></td></tr>`))}</div>`:''}
   <p class="sub" style="margin-top:14px">Chat numbers are counts only — private message text is never shown here.</p>`;
 }
+const CANNED=[
+ ['Thanks, checking','Namaste! Aapka message mil gaya. Hum check kar rahe hain aur jaldi jawab denge.'],
+ ['Ad under review','Aapka ad review mein hai. Aam taur par kuch ghanton mein live ho jaata hai. Photo saaf aur price sahi ho to jaldi approve hota hai.'],
+ ['Ad rejected — why','Aapka ad hamare niyam ke kaaran hata diya gaya (jaise OTT/digital account, nakli photo, ya mana kiya saman). Sahi jaankari ke saath naya ad daal sakte hain.'],
+ ['Scam warning','Kabhi bhi OTP, UPI PIN share na karein aur paisa "receive" karne ke liye QR scan na karein. Bade saude mein Safe Deal ya handover code use karein. Kisi ne aisa maanga ho to chat mein Report dabayein.'],
+ ['Payment/boost','Boost ka payment ho gaya ho par ad upar na dikhe to 5 minute rukein. Phir bhi na ho to payment ka screenshot bhejein, hum check karke refund ya activate kar denge.'],
+ ['KYC help','Verified badge ke liye Profile → Verification mein Aadhaar ka QR scan karein aur selfie lein. Hum 24 ghante mein check karte hain.'],
+ ['Account delete','Profile → Settings → Delete account se account hata sakte hain. Isse aapke ads aur chats bhi hat jaate hain.'],
+ ['Solved — closing','Aapki samasya hal ho gayi hai, isliye ticket band kar rahe hain. Aur madad chahiye to Help mein naya message bhejein. Dhanyavaad!'],
+];
 async function support(m,status='open'){
   const {data,error}=await sb.rpc('staff_tickets',{p_status:status}); if(error) throw error;
   m.innerHTML=`<h1>Support</h1><p class="sub">Questions and problems from users. Reply here — the user sees it in Help.</p>
   <div class="tools">${['open','pending','closed','all'].map(f=>`<button class="chip ${f===status?'on':''}" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
   ${data.length?`<table><tr><th>Ticket</th><th>User</th><th>Contact</th><th>Status</th><th>Updated</th><th></th></tr>${data.map(t=>`<tr><td><b>${esc(t.subject)}</b><br><small style="color:var(--muted)">${esc((t.last_msg||'').slice(0,90))}</small></td><td>${esc(t.user_name||'—')}</td><td><small>${esc(t.user_email||'')}<br>${esc(t.user_phone||'')}</small></td>
-  <td>${{open:'<span class="badge b-pend">Open</span>',pending:'<span class="badge b-pro">Replied</span>',closed:'<span class="badge b-ok">Closed</span>'}[t.status]}</td><td>${ago(t.updated_at)} ago</td><td><button class="btn p" data-open="${t.id}">Open</button></td></tr>`).join('')}</table>`:'<div class="empty">No tickets here 🎉</div>'}<div id="thread"></div>`;
+  <td>${{open:'<span class="badge b-pend">Open</span>',pending:'<span class="badge b-pro">Replied</span>',closed:'<span class="badge b-ok">Closed</span>'}[t.status]}</td><td>${ago(t.updated_at)} ago${t.status==='open'&&(Date.now()-new Date(t.updated_at).getTime())>24*3600e3?' <span class="badge" style="background:#fee2e2;color:#b91c1c">Late &gt;24h</span>':''}</td><td><button class="btn p" data-open="${t.id}">Open</button></td></tr>`).join('')}</table>`:'<div class="empty">No tickets here 🎉</div>'}<div id="thread"></div>`;
   m.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>support(m,b.dataset.f));
   m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>thread(b.dataset.open,m,status));
 }
 async function thread(id,m,status){
   const t=$('#thread'); const {data,error}=await sb.rpc('staff_ticket_thread',{p_id:id}); if(error) return alertMsg(error.message);
   t.innerHTML=`<div class="card" style="margin-top:14px"><h3>Conversation</h3>${data.map(x=>`<div style="display:flex;justify-content:${x.is_staff?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:70%;padding:9px 12px;border-radius:12px;background:${x.is_staff?'#e0e7ff':'#f1f5f9'}"><small style="color:var(--muted)">${esc(x.sender)} · ${ago(x.created_at)} ago</small><br>${esc(x.body)}</div></div>`).join('')}
-  <textarea id="rp" rows="3" style="width:100%;margin-top:10px" placeholder="Write a reply"></textarea>
+  <div class="tools" style="margin-top:10px;flex-wrap:wrap">${CANNED.map((c,i)=>`<button class="chip" data-can="${i}">${esc(c[0])}</button>`).join('')}</div>
+  <textarea id="rp" rows="3" style="width:100%;margin-top:8px" placeholder="Write a reply"></textarea>
   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn p" id="send">Send reply</button><button class="btn g" id="close">Mark solved</button></div></div>`;
+  t.querySelectorAll('[data-can]').forEach(b=>b.onclick=()=>{const r=$('#rp');r.value=(r.value?r.value+'\n':'')+CANNED[+b.dataset.can][1];r.focus();});
   $('#send').onclick=async()=>{const {error}=await sb.rpc('staff_ticket_reply',{p_id:id,p_body:$('#rp').value,p_status:null}); if(error) return alertMsg(error.message); thread(id,m,status)};
   $('#close').onclick=async()=>{await sb.rpc('staff_ticket_reply',{p_id:id,p_body:$('#rp').value,p_status:'closed'}); support(m,status)};
   t.scrollIntoView({behavior:'smooth'});
