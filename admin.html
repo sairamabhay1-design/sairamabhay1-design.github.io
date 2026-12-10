@@ -40,7 +40,7 @@ const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 const inr=(n)=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN');
 const ago=(d)=>{const s=(Date.now()-new Date(d))/1000;return s<3600?Math.max(1,s/60|0)+'m':s<86400?(s/3600|0)+'h':(s/86400|0)+'d'};
 let view='dash', stats=null, ROLE=null;
-const NAV={owner:['dash','biz','prices','push','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
+const NAV={owner:['dash','biz','prices','push','activity','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
 const ROLE_NAME={owner:'Owner',support:'Support team',moderator:'Moderator'};
 
 async function boot(){
@@ -63,7 +63,7 @@ function loginView(){
 }
 function shell(email){
   root.innerHTML=`<aside class="side"><div class="brand"><i>B</i><span>Byzlo Admin</span></div>
-  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['prices','🏷️','Prices'],['push','📣','Push'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
+  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['prices','🏷️','Prices'],['push','📣','Push'],['activity','🕵️','Activity'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
   <div class="foot"><span class="badge b-pro">${ROLE_NAME[ROLE]}</span><br>${esc(email)}<br><a href="#" id="lo">Log out</a> · <a href="/" target="_blank">Site</a></div></aside><main id="m"></main>`;
   document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
   $('#lo').onclick=async(e)=>{e.preventDefault();await sb.auth.signOut();boot()};
@@ -74,7 +74,7 @@ async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(e
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
-  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
+  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,activity,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
 }
 async function dash(m){
   const s=await loadStats(); const max=Math.max(1,...s.daily.map(d=>d.n));
@@ -220,6 +220,17 @@ async function push(m){
     const {data:n}=await sb.rpc('owner_campaign_preview',args());
     if(!confirm(`Send "${title}" to ${n||0} people now?`)) return;
     const {data,error}=await sb.rpc('owner_send_campaign',{p_title:title,p_body:body,...args()}); if(error) return $('#p_err').textContent=error.message; render();};
+}
+async function activity(m){
+  const {data,error}=await sb.rpc('owner_staff_activity',{p_limit:300}); if(error) throw error;
+  const who=[...new Set((data||[]).map(a=>a.staff_name))];
+  m.innerHTML=`<h1>Staff activity</h1><p class="sub">What each team member changed: ads approved or rejected, KYC decisions, ticket replies, banners, team changes.</p>
+  <div class="tools"><button class="chip on" data-w="">Everyone</button>${who.map(w=>`<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+  <div id="actlist"></div>`;
+  const draw=(w)=>{const rows=(data||[]).filter(a=>!w||a.staff_name===w);
+    $('#actlist').innerHTML=rows.length?`<table><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr>${rows.map(a=>`<tr><td><small>${new Date(a.created_at).toLocaleString('en-IN')}</small></td><td><b>${esc(a.staff_name)}</b><br><small style="color:var(--muted)">${esc(ROLE_NAME[a.role]||a.role)}</small></td><td>${esc(a.action)}</td><td><small>${esc(Object.entries(a.detail||{}).filter(([,v])=>v!==null&&v!=='').map(([k,v])=>k+': '+(typeof v==='object'?JSON.stringify(v):v)).join(' · ').slice(0,220))}</small></td></tr>`).join('')}</table>`:'<div class="empty">No staff actions yet</div>';};
+  draw('');
+  m.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{m.querySelectorAll('[data-w]').forEach(x=>x.classList.remove('on'));b.classList.add('on');draw(b.dataset.w);});
 }
 async function biz(m){
   const {data:b,error}=await sb.rpc('owner_business'); if(error) throw error;
