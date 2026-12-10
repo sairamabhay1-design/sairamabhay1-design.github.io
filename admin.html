@@ -259,7 +259,28 @@ async function biz(m){
    <div class="card"><h3>Cities — ads, chats, revenue</h3>${tbl(['City','Ads','30 days','Chats','Revenue'],b.by_city.map(c=>`<tr><td><b>${esc(c.city)}</b></td><td>${c.ads}</td><td>${c.ads_30d}</td><td>${c.chats}</td><td>${inr(c.rev)}</td></tr>`))}</div>
    <div class="card"><h3>Top areas (localities)</h3>${tbl(['Area','City','Ads'],b.by_area.map(a=>`<tr><td><b>${esc(a.area)}</b></td><td>${esc(a.city)}</td><td>${a.ads}</td></tr>`))}</div></div>
   ${b.yearly.length?`<div class="card" style="margin-top:12px"><h3>Yearly</h3>${tbl(['Year','Payments','Revenue'],b.yearly.map(y=>`<tr><td>${y.y}</td><td>${y.n}</td><td><b>${inr(y.rev)}</b></td></tr>`))}</div>`:''}
+  <div class="card" style="margin-top:12px" id="cityA"><h3>City & area analytics</h3>
+   <p class="sub">Period <select id="ca_days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>
+   <span id="ca_crumb"></span> <button class="btn" id="ca_csv">⬇ CSV</button> · city par click karein to uske areas dikhenge. <b>Chats/ad</b> zyada aur ads kam = wahan sellers laane ka mauka.</p><div id="ca_body">Loading…</div></div>
   <p class="sub" style="margin-top:14px">Chat numbers are counts only — private message text is never shown here.</p>`;
+  cityAnalytics(null);
+}
+let caRows=[],caCity=null;
+async function cityAnalytics(city){
+  const g=id=>document.getElementById(id); if(!g('ca_body')) return;
+  caCity=city; const days=+g('ca_days').value;
+  g('ca_days').onchange=()=>cityAnalytics(caCity);
+  g('ca_crumb').innerHTML=city?` · <a href="#" id="ca_back">← All cities</a> / <b>${esc(city)}</b>`:'';
+  if(g('ca_back')) g('ca_back').onclick=e=>{e.preventDefault();cityAnalytics(null);};
+  g('ca_body').textContent='Loading…';
+  const {data,error}=await sb.rpc('owner_city_analytics',{p_days:days,p_city:city});
+  if(error){g('ca_body').textContent=error.message;return;}
+  caRows=data||[];
+  g('ca_csv').onclick=()=>downloadCsv('byzlo-'+(city?'areas-'+city:'cities')+'-'+days+'d',caRows);
+  const maxL=Math.max(1,...caRows.map(r=>+r.listings));
+  const hot=r=>+r.chats_per_ad>=0.3&&+r.active<5;
+  g('ca_body').innerHTML=caRows.length?`<table><tr><th>${city?'Area':'City'}</th><th>Ads</th><th>Active</th><th>New (${days}d)</th><th>Views</th><th>Chats (${days}d)</th><th>Chats/ad</th><th>Sellers</th><th>Avg price</th><th>Top category</th></tr>${caRows.map((r,i)=>`<tr><td>${city?`<b>${esc(r.place)}</b>`:`<a href="#" data-c="${i}"><b>${esc(r.place)}</b></a>`}${hot(r)?' <span title="Demand high, supply low" style="color:#dc2626">🔥</span>':''}<div style="height:4px;background:#2563eb;border-radius:2px;width:${r.listings/maxL*100}%;margin-top:3px"></div></td><td>${r.listings}</td><td>${r.active}</td><td>${r.new_ads}</td><td>${r.views}</td><td>${r.chats}</td><td>${r.chats_per_ad??'-'}</td><td>${r.sellers}</td><td>${r.avg_price?inr(r.avg_price):'-'}</td><td>${esc(r.top_category||'-')}</td></tr>`).join('')}</table>`:'<p class="empty">No data yet</p>';
+  g('ca_body').querySelectorAll('a[data-c]').forEach(a=>a.onclick=e=>{e.preventDefault();cityAnalytics(caRows[+a.dataset.c].place);});
 }
 const CANNED=[
  ['Thanks, checking','Namaste! Aapka message mil gaya. Hum check kar rahe hain aur jaldi jawab denge.'],
