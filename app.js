@@ -47,12 +47,14 @@ function go(path) { location.hash = path; }
 
 /* ---------------- state ---------------- */
 let cats = [], catById = {}, catBySlug = {}, user = null, favs = new Set(), channel = null;
-const catName = (c) => (c ? (lang === 'hi' && c.hi ? c.hi : c.name) : '');
+let CATI = {};
+const catName = (c) => (c ? (lang === 'hi' && c.hi ? c.hi : (CATI[c.slug]?.[lang] || c.name)) : '');
 const children = (id) => cats.filter((c) => c.parent_id === id).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 const roots = () => children(null);
 function descendants(id) { const out = [id]; for (const c of children(id)) out.push(...descendants(c.id)); return out; }
 function chain(id) { const out = []; let c = catById[id]; while (c) { out.unshift(c); c = catById[c.parent_id]; } return out; }
 
+async function loadCatI18n() { try { const r = await fetch('/cat-i18n.json?v=1'); if (r.ok) CATI = await r.json(); } catch {} }
 async function loadCats() {
   const { data } = await sb.from('categories').select('id,slug,name,hi,icon,parent_id,sort_order');
   cats = (data || []).map((c) => ({ ...c, parent_id: c.parent_id || null }));
@@ -709,7 +711,7 @@ async function claimRef() {
 
 (async function boot() {
   $('#cityIn').value = localStorage.getItem('soko-city') || '';
-  const [{ data: s }] = await Promise.all([sb.auth.getSession(), loadCats()]);
+  const [{ data: s }] = await Promise.all([sb.auth.getSession(), loadCats(), loadCatI18n()]);
   user = s.session?.user || null;
   await loadFavs();
   applyChrome();
