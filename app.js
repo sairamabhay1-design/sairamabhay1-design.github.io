@@ -347,7 +347,7 @@ async function viewMy() {
   const { data: p } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
   const name = p?.company_name || p?.full_name || user.email;
   app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:20px"><div class="seller"><div class="ava">${esc((name || 'S')[0])}</div><div><b>${esc(name)}</b><br><span class="small muted">${esc(user.email || '')}</span></div></div>
-  <div style="display:flex;gap:8px"><a class="btn btn-ghost" href="#/help">Help</a><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
+  <div style="display:flex;gap:8px"><a class="btn btn-primary" href="#/business">💰 Business & Wallet</a><a class="btn btn-ghost" href="#/help">Help</a><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
   <h1>${t('myAds')}</h1><div class="tabs"><a href="#/my?tab=active" class="${tab === 'active' ? 'on' : ''}">${t('active')}</a><a href="#/my?tab=sold" class="${tab === 'sold' ? 'on' : ''}">${t('sold')}</a></div><div id="mine">${skelGrid(4)}</div>`;
   $('#out').onclick = async () => { await sb.auth.signOut(); go('/'); };
   const { data } = await sb.from('listings').select(LISTING_COLS).eq('seller_id', user.id).eq('status', tab).order('created_at', { ascending: false });
@@ -494,7 +494,9 @@ async function viewPost() {
       toast(t('published'));
       go('/ad/' + ins.data.id);
     } catch (err) {
-      toast(err.message || String(err)); btn.disabled = false; btn.textContent = t('publish');
+      const msg = err.message || String(err);
+      if (/MONTHLY_LIMIT/.test(msg)) { btn.disabled = false; btn.textContent = t('publish'); if (confirm('Your free ads in this category are used up for 30 days. Buy extra ads or a Pro plan in Business & Wallet?')) go('/business'); return; }
+      toast(msg); btn.disabled = false; btn.textContent = t('publish');
     }
   };
 }
@@ -564,10 +566,10 @@ async function viewBulk() {
         if (ins.error) throw ins.error;
         await sb.from('listing_photos').insert(urls.map((url, k) => ({ listing_id: ins.data.id, url, sort_order: k, media_type: 'image' })));
         ok++; log.push(`Row ${n}: ✓ posted`);
-      } catch (err) { log.push(`Row ${n}: failed — ${err.message || err}`); }
+      } catch (err) { const m = err.message || String(err); log.push(/MONTHLY_LIMIT/.test(m) ? `Row ${n}: free limit reached — buy extra ads or a Dealer plan in Business & Wallet` : `Row ${n}: failed — ${m}`); }
     }
     $('#go').disabled = false;
-    out.innerHTML = `<b>${ok} of ${todo.length} ads posted.</b> Ads with risky words — or more than 10 in an hour from an unverified account — go to a quick review first. Verified (KYC) sellers skip the hourly limit.<br>` + log.map(esc).join('<br>') + (ok ? `<br><a href="#/my">See my ads →</a>` : '');
+    out.innerHTML = `<b>${ok} of ${todo.length} ads posted.</b> Ads with risky words — or more than 10 in an hour from an unverified account — go to a quick review first. Verified (KYC) sellers skip the hourly limit.<br>` + log.map(esc).join('<br>') + (ok ? `<br><a href="#/my">See my ads →</a>` : '') + (log.some((x) => x.includes('free limit')) ? `<br><a class="btn btn-primary" href="#/business">Buy extra ads →</a>` : '');
   };
 }
 
@@ -599,6 +601,67 @@ async function viewHelp() {
   });
 }
 
+/* ---------------- Business cabinet + Wallet (web-only payments) ---------------- */
+const rs = (p) => '₹' + (Number(p || 0) / 100).toLocaleString('en-IN');
+let rzpLoading;
+function loadRzp() {
+  if (window.Razorpay) return Promise.resolve();
+  return rzpLoading ||= new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = ok; sc.onerror = () => { rzpLoading = null; bad(new Error('Razorpay load failed')); }; document.head.appendChild(sc); });
+}
+async function topUp(amount) {
+  try {
+    await loadRzp();
+    const { data: o, error } = await sb.functions.invoke('create-wallet-topup', { body: { amount_inr: amount } });
+    if (error || !o?.rzp_order_id) throw new Error(o?.error || error?.message || 'Could not start payment');
+    const before = (await sb.rpc('my_wallet')).data?.balance_paise || 0;
+    new window.Razorpay({
+      key: o.key_id, amount: o.amount_paise, currency: 'INR', order_id: o.rzp_order_id, name: 'Byzlo', description: 'Wallet top-up',
+      prefill: { email: o.email || user?.email || '' }, theme: { color: '#2563eb' },
+      handler: async () => {
+        toast('Payment received — adding to your wallet…');
+        for (let i = 0; i < 15; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const b = (await sb.rpc('my_wallet')).data?.balance_paise || 0;
+          if (b > before) { toast('Wallet updated: ' + rs(b)); return viewBusiness(); }
+        }
+        toast('Payment is being confirmed. Refresh in a minute.'); viewBusiness();
+      },
+    }).open();
+  } catch (e) { toast(e.message); }
+}
+async function viewBusiness() {
+  if (!requireLogin()) return;
+  document.title = 'Business & Wallet — Byzlo';
+  app.innerHTML = `<div style="max-width:960px;margin:24px auto">${skelGrid(3)}</div>`;
+  const [w, pl, vp, q, ads] = await Promise.all([
+    sb.rpc('my_wallet'), sb.from('plans').select('code,name,price_paise,days,boost_credits,ad_limit,perks,audience').eq('active', true).order('sort'),
+    sb.from('vas_prices').select('tier,label,amount_paise,days').eq('active', true).order('amount_paise'),
+    sb.rpc('my_ad_quota'), sb.from('listings').select('id,title,price,city,locality,area,created_at,promote_tier,category_id,seller_id,status,listing_photos(url,sort_order,media_type)').eq('seller_id', user.id).eq('status', 'active').order('created_at', { ascending: false }).limit(60)]);
+  const W = w.data || { balance_paise: 0, ledger: [], ad_credits: {}, plans: [], boost_credits: 0 };
+  const bal = Number(W.balance_paise || 0);
+  const box = (h, b) => `<section style="border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px"><h3 style="margin:0 0 12px">${h}</h3>${b}</section>`;
+  const tierOpts = (vp.data || []).map((v) => `<option value="${v.tier}">${esc(v.label || v.tier)} · ${v.days}d · ${rs(v.amount_paise)}</option>`).join('');
+  const rootName = (slug) => catName(catBySlug[slug]) || slug;
+  app.innerHTML = `<div style="max-width:960px;margin:24px auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h1 style="margin:0">Business & Wallet</h1><a class="btn btn-ghost" href="#/my">← ${t('myAds')}</a></div>
+  <p class="muted">Boosts, plans and extra ads are bought here with your Byzlo Wallet. Anything you buy works in the Byzlo app too.</p>
+  ${box('💰 Wallet', `<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div><div class="small muted">Balance</div><div style="font-size:34px;font-weight:800">${rs(bal)}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${[199, 499, 999, 1999, 4999].map((a) => `<button class="btn btn-ghost" data-top="${a}">+ ₹${a.toLocaleString('en-IN')}</button>`).join('')}<button class="btn btn-primary" data-top="custom">Other amount</button></div></div>
+    <p class="small muted" style="margin:10px 0 0">UPI, cards, netbanking via Razorpay. ${W.boost_credits ? `Free boost credits: <b>${W.boost_credits}</b>.` : ''}</p>`)}
+  ${box('⭐ Plans', `${(W.plans || []).length ? `<p>Active: ${W.plans.map((x) => `<b>${esc(x.name)}</b> till ${new Date(x.ends_at).toLocaleDateString('en-IN')}`).join(', ')}</p>` : ''}
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${(pl.data || []).map((p) => `<div style="border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">${esc(p.name)}</b><div style="font-size:22px;font-weight:800">${rs(p.price_paise)}<span class="small muted"> / ${p.days} days</span></div><ul class="small" style="margin:0;padding-left:18px">${(p.perks || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><button class="btn btn-primary" data-plan="${p.code}" data-price="${p.price_paise}" style="margin-top:auto">Buy with wallet</button></div>`).join('')}</div>`)}
+  ${box('🚀 Boost my ads', (ads.data || []).length ? `<div style="display:grid;gap:8px">${ads.data.map((l) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px"><a href="#/ad/${l.id}" style="flex:1;min-width:180px;color:inherit"><b>${esc(l.title)}</b><br><span class="small muted">${esc(place(l))}${l.promote_tier ? ' · boosted: ' + esc(l.promote_tier) : ''}</span></a><select data-tier-for="${l.id}">${tierOpts}</select><button class="btn btn-primary" data-boost="${l.id}">Boost</button></div>`).join('')}</div>` : `<p class="muted">No active ads. <a href="#/post">${t('postAd')}</a></p>`)}
+  ${box('📦 Free ads & extra ads (last 30 days)', `<table style="width:100%;border-collapse:collapse" class="small"><tr style="text-align:left"><th>Category</th><th>Used</th><th>Free</th><th>Extra ads left</th><th>Price per extra ad</th><th></th></tr>${(q.data || []).filter((x) => x.enforced).map((x) => `<tr style="border-top:1px solid var(--line)"><td>${esc(rootName(x.root_slug))}</td><td>${x.used}</td><td>${x.free_limit}</td><td>${x.credits}</td><td>${rs(x.extra_ad_paise)}</td><td><select data-qty-for="${x.root_slug}"><option>1</option><option>5</option><option>10</option><option>25</option></select> <button class="btn btn-ghost" data-pack="${x.root_slug}" data-unit="${x.extra_ad_paise}">Buy</button></td></tr>`).join('')}</table>`)}
+  ${box('🧾 History', (W.ledger || []).length ? `<table style="width:100%;border-collapse:collapse" class="small">${W.ledger.map((x) => `<tr style="border-top:1px solid var(--line)"><td>${new Date(x.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.label || x.kind)}</td><td style="text-align:right;color:${x.delta_paise > 0 ? '#16a34a' : 'inherit'}">${x.delta_paise > 0 ? '+' : '−'}${rs(Math.abs(x.delta_paise))}</td><td style="text-align:right" class="muted">${rs(x.balance_after)}</td></tr>`).join('')}</table>` : '<p class="muted">No transactions yet.</p>')}
+  <p class="small muted">Wallet balance can be used for Byzlo services only. Need help? <a href="#/help">Contact support</a>.</p></div>`;
+  const need = (p) => { if (bal >= p) return true; toast(`Not enough balance. Add ${rs(p - bal)} or more to your wallet.`); return false; };
+  const run = async (fn, args, ok) => { const { error } = await sb.rpc(fn, args); if (error) return toast(error.message.replace(/^WALLET_LOW:.*/, 'Not enough wallet balance')); toast(ok); viewBusiness(); };
+  app.querySelectorAll('[data-top]').forEach((b) => b.onclick = () => { let a = b.dataset.top; if (a === 'custom') { a = prompt('Amount in ₹ (100 – 50,000)'); if (!a) return; } a = Math.round(Number(a)); if (!(a >= 100 && a <= 50000)) return toast('Amount must be ₹100 – ₹50,000'); topUp(a); });
+  app.querySelectorAll('[data-plan]').forEach((b) => b.onclick = () => { if (need(+b.dataset.price) && confirm('Buy this plan for ' + rs(b.dataset.price) + ' from your wallet?')) run('wallet_buy_plan', { p_code: b.dataset.plan }, 'Plan active!'); });
+  app.querySelectorAll('[data-boost]').forEach((b) => b.onclick = () => { const tier = app.querySelector(`[data-tier-for="${b.dataset.boost}"]`).value; const v = (vp.data || []).find((x) => x.tier === tier); if (v && need(v.amount_paise) && confirm(`${v.label || tier} for ${rs(v.amount_paise)}?`)) run('wallet_buy_boost', { p_listing: b.dataset.boost, p_tier: tier }, 'Ad boosted!'); });
+  app.querySelectorAll('[data-pack]').forEach((b) => b.onclick = () => { const n = +app.querySelector(`[data-qty-for="${b.dataset.pack}"]`).value; const cost = n * +b.dataset.unit; if (need(cost) && confirm(`${n} extra ads in ${rootName(b.dataset.pack)} for ${rs(cost)}?`)) run('wallet_buy_ad_credits', { p_root: b.dataset.pack, p_qty: n }, 'Extra ads added!'); });
+}
+
 async function route() {
   window.scrollTo(0, 0);
   $('#catMenu').hidden = true;
@@ -619,6 +682,7 @@ async function route() {
   if (h === '/post') return viewPost();
   if (h === '/help') return viewHelp();
   if (h === '/bulk') return viewBulk();
+  if (h === '/business' || h === '/wallet') return viewBusiness();
   app.innerHTML = `<div class="empty"><h3>404</h3><a href="#/">${t('home')}</a></div>`;
 }
 
