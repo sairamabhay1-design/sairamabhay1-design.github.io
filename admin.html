@@ -275,8 +275,40 @@ async function biz(m){
   <div class="card" style="margin-top:12px" id="cityA"><h3>City & area analytics</h3>
    <p class="sub">Period <select id="ca_days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>
    <span id="ca_crumb"></span> <button class="btn" id="ca_csv">⬇ CSV</button> · city par click karein to uske areas dikhenge. <b>Chats/ad</b> zyada aur ads kam = wahan sellers laane ka mauka.</p><div id="ca_body">Loading…</div></div>
+  <div class="card" style="margin-top:12px"><h3>Map: kahan ads aur demand hai</h3>
+   <p class="sub">Dikhao <select id="hm_mode"><option value="ads">Total ads</option><option value="active">Active ads</option><option value="new_ads">Naye ads</option><option value="chats">Chats (demand)</option><option value="views">Views</option></select>
+   · Period <select id="hm_days"><option value="7">7 din</option><option value="30" selected>30 din</option><option value="90">90 din</option></select>
+   · Gola jitna bada, utna zyada. <span style="color:#dc2626">Laal</span> = chats zyada lekin ads kam (sellers laane ka mauka).</p>
+   <div id="hmap" style="height:460px;border-radius:12px;overflow:hidden;background:#eef2f7"></div></div>
   <p class="sub" style="margin-top:14px">Chat numbers are counts only — private message text is never shown here.</p>`;
   cityAnalytics(null);
+  heatMap();
+}
+let hmMap=null,hmLayer=null;
+function loadLeaflet(){
+  if(window.L) return Promise.resolve();
+  return new Promise((ok,bad)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>bad(new Error('Map library failed to load'));document.head.appendChild(s);});
+}
+async function heatMap(){
+  const g=id=>document.getElementById(id); if(!g('hmap')) return;
+  try{ await loadLeaflet(); }catch(e){ g('hmap').textContent=e.message; return; }
+  const {data,error}=await sb.rpc('owner_geo_heat',{p_days:+g('hm_days').value,p_cell:0.05});
+  if(error){ g('hmap').textContent=error.message; return; }
+  if(hmMap){ hmMap.remove(); hmMap=null; }
+  hmMap=L.map('hmap',{scrollWheelZoom:false}).setView([22.5,79],5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(hmMap);
+  const draw=()=>{
+    if(hmLayer) hmLayer.remove();
+    const mode=g('hm_mode').value, rows=(data||[]).filter(r=>+r[mode]>0), max=Math.max(1,...rows.map(r=>+r[mode]));
+    hmLayer=L.layerGroup(rows.map(r=>{
+      const v=+r[mode], hot=+r.chats>=2 && +r.active<=2;
+      return L.circleMarker([r.lat,r.lng],{radius:6+22*Math.sqrt(v/max),color:hot?'#dc2626':'#2563eb',fillColor:hot?'#ef4444':'#3b82f6',fillOpacity:.45,weight:1})
+        .bindPopup(`<b>${esc(r.place||'')}</b><br>Ads: ${r.ads} (active ${r.active}, naye ${r.new_ads})<br>Chats: ${r.chats} · Views: ${r.views}`);
+    })).addTo(hmMap);
+    if(rows.length){ const bnds=L.latLngBounds(rows.map(r=>[r.lat,r.lng])); hmMap.fitBounds(bnds.pad(0.2),{maxZoom:11}); }
+  };
+  draw(); g('hm_mode').onchange=draw; g('hm_days').onchange=heatMap;
 }
 let caRows=[],caCity=null;
 async function cityAnalytics(city){
