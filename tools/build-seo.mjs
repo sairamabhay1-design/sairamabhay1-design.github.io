@@ -75,7 +75,7 @@ function page({ title, desc, path, body, jsonld, image }) {
 <style>${CSS}</style>${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body><header><div class="wrap"><a class="logo" href="/"><i>B</i>Byzlo</a><span class="sp"></span><a class="btn" href="/#/post">Post an ad</a></div></header>
 <main class="wrap">${body}</main>
-<footer><div class="wrap"><a href="/">Byzlo home</a><a href="/about">About</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a><br>Byzlo — buy and sell nearby across India. Free to post.</div></footer></body></html>`;
+<footer><div class="wrap"><a href="/">Byzlo home</a><a href="/about">About</a><a href="/business">For business</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a><br>Byzlo — buy and sell nearby across India. Free to post.</div></footer></body></html>`;
 }
 
 const photoOf = (l) => (l.listing_photos ?? []).filter((p) => p.media_type !== 'video').sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url;
@@ -199,7 +199,7 @@ ${specs.length ? `<div class="box"><dl class="specs">${specs.map(([k, v]) => `<d
   }
 
   // ---- sitemap + robots
-  const staticPages = ['/', '/about', '/terms', '/privacy', '/contact', '/refund', '/shipping'];
+  const staticPages = ['/', '/about', '/business', '/terms', '/privacy', '/contact', '/refund', '/shipping'];
   const sm = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...staticPages.map((p) => [p, today]), ...urls]
     .map(([p, d]) => `<url><loc>${SITE}${p}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`)
     .join('\n')}\n</urlset>\n`;
