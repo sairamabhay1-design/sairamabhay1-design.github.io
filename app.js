@@ -320,7 +320,17 @@ function viewLogin() {
   app.innerHTML = `<div class="panel"><h2 style="margin-top:0">${t('loginTitle')}</h2>
   <form id="f1"><div class="field"><label>${t('email')}</label><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div><button class="btn btn-primary btn-block">${t('sendCode')}</button></form>
   <form id="f2" hidden><p class="muted" id="sentTo"></p><div class="field"><label>${t('code')}</label><input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" style="letter-spacing:4px;font-size:20px"></div><button class="btn btn-primary btn-block">${t('verify')}</button></form>
+  <p class="small" style="margin-top:12px"><a href="#" id="pwT">Have a password? Log in with password</a></p>
+  <form id="f3" hidden><div class="field"><label>${t('email')}</label><input name="email" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input name="pw" type="password" required autocomplete="current-password"></div><button class="btn btn-primary btn-block">${t('verify')}</button></form>
   <p class="small muted" style="margin-top:18px">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p></div>`;
+  $('#pwT').onclick = (e) => { e.preventDefault(); $('#f1').hidden = true; $('#f2').hidden = true; $('#f3').hidden = false; e.target.hidden = true; };
+  $('#f3').onsubmit = async (e) => {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; const f = new FormData(e.target);
+    const { error } = await sb.auth.signInWithPassword({ email: String(f.get('email')).trim().toLowerCase(), password: String(f.get('pw')) });
+    b.disabled = false;
+    if (error) { toast(error.message); return; }
+    go(next);
+  };
   let email = '';
   $('#f1').onsubmit = async (e) => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
