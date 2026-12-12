@@ -175,6 +175,8 @@ async function banners(m){
 }
 async function prices(m){
   const [{data:p,error},{data:log},{data:plans},{data:sl}]=await Promise.all([sb.from('vas_prices').select('*').order('amount_paise'),sb.from('vas_price_log').select('*').order('changed_at',{ascending:false}).limit(20),sb.from('plans').select('*').order('sort'),sb.from('subscriptions').select('status,price_paid,ends_at').in('status',['active','expired'])]); if(error) throw error;
+  const [{data:rl},{data:wt}]=await Promise.all([sb.from('root_limits').select('*').order('root_slug'),sb.from('wallet_topups').select('amount_paise,paid_at').eq('status','paid')]);
+  const wsum=(wt||[]).reduce((n,x)=>n+x.amount_paise,0)/100;
   const subs={active:(sl||[]).filter(x=>x.status==='active'&&new Date(x.ends_at)>new Date()).length,revenue:(sl||[]).reduce((n,x)=>n+Number(x.price_paid||0),0)};
   m.innerHTML=`<h1>Prices</h1><p class="sub">Paid services sellers can buy. Changes apply to new purchases right away; ones already bought are not affected.</p>
   <table><tr><th>Service</th><th>Price (₹)</th><th>Days</th><th>On sale</th><th></th></tr>
@@ -193,8 +195,19 @@ async function prices(m){
    <td><input type="number" min="1" value="${x.ad_limit}" id="ql_${x.code}" style="width:90px"></td>
    <td><input type="checkbox" id="qo_${x.code}" ${x.active?'checked':''}></td>
    <td><button class="btn p" data-psave="${esc(x.code)}">Save</button> <span class="err" id="qe_${x.code}"></span></td></tr>`).join('')}</table>
-  <p class="sub" style="margin-top:8px">*Ad limit applies in limited categories (pets, jobs). Changes apply to new purchases.</p>
+  <p class="sub" style="margin-top:8px">*Ad limit = free ads per category per 30 days while the plan is active. Changes apply to new purchases.</p>
+  <h1 style="margin-top:26px">Free ads per category</h1><p class="sub">Avito-style: each seller gets this many free ads per main category every 30 days. After that they buy extra ads (or a plan) on byzlo.com → Business & Wallet. Wallet top-ups so far: <b>${inr(wsum)}</b> (${(wt||[]).length}).<br>Tip: keep limits high while the app is young — lower them later to start earning.</p>
+  <table><tr><th>Category</th><th>Free / 30 days</th><th>+ Verified bonus</th><th>Extra ad (₹)</th><th>Limit on</th><th></th></tr>
+  ${(rl||[]).map(x=>`<tr><td><b>${esc(x.root_slug)}</b></td>
+   <td><input type="number" min="0" value="${x.free_per_30d}" id="rf_${x.root_slug}" style="width:80px"></td>
+   <td><input type="number" min="0" value="${x.verified_bonus}" id="rv_${x.root_slug}" style="width:80px"></td>
+   <td><input type="number" min="0" value="${x.extra_ad_paise/100}" id="rx_${x.root_slug}" style="width:90px"></td>
+   <td><input type="checkbox" id="ro_${x.root_slug}" ${x.active?'checked':''}></td>
+   <td><button class="btn p" data-rsave="${esc(x.root_slug)}">Save</button> <span class="err" id="re_${x.root_slug}"></span></td></tr>`).join('')}</table>
   <p class="sub" style="margin-top:12px">Website prices page (about) is separate — update it when you change prices.</p>`;
+  m.querySelectorAll('[data-rsave]').forEach(b=>b.onclick=async()=>{const c=b.dataset.rsave,e=$('#re_'+c);e.textContent='';
+    const {error}=await sb.rpc('owner_set_root_limit',{p_root:c,p_free:+$('#rf_'+c).value,p_verified_bonus:+$('#rv_'+c).value,p_extra_paise:Math.round(Number($('#rx_'+c).value)*100),p_active:$('#ro_'+c).checked});
+    if(error) return e.textContent=error.message; render();});
   m.querySelectorAll('[data-psave]').forEach(b=>b.onclick=async()=>{const c=b.dataset.psave,e=$('#qe_'+c);e.textContent='';
     const {error}=await sb.rpc('owner_set_plan',{p_code:c,p_price_paise:Math.round(Number($('#qa_'+c).value)*100),p_days:+$('#qd_'+c).value,p_credits:+$('#qc_'+c).value,p_ad_limit:+$('#ql_'+c).value,p_active:$('#qo_'+c).checked});
     if(error) return e.textContent=error.message; render();});
