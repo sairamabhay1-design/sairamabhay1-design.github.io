@@ -196,6 +196,8 @@ async function prices(m){
    <td><input type="checkbox" id="qo_${x.code}" ${x.active?'checked':''}></td>
    <td><button class="btn p" data-psave="${esc(x.code)}">Save</button> <span class="err" id="qe_${x.code}"></span></td></tr>`).join('')}</table>
   <p class="sub" style="margin-top:8px">*Ad limit = free ads per category per 30 days while the plan is active. Changes apply to new purchases.</p>
+  <div class="card" style="margin-top:14px"><h3>Free trial do (dealer / dukaan)</h3><p class="sub">Kisi seller ko plan muft mein do. Email wahi jo usne Byzlo app mein login ke liye use kiya. Use notification jaayega.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="gt_email" type="email" placeholder="seller@gmail.com" style="min-width:240px"><select id="gt_plan">${(plans||[]).map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('')}</select><input id="gt_days" type="number" min="1" max="365" value="30" style="width:80px"> din <button class="btn p" id="gt_go">Free plan do</button> <span class="err" id="gt_msg"></span></div></div>
   <h1 style="margin-top:26px">Free ads per category</h1><p class="sub">Avito-style: each seller gets this many free ads per main category every 30 days. After that they buy extra ads (or a plan) on byzlo.com → Business & Wallet. Wallet top-ups so far: <b>${inr(wsum)}</b> (${(wt||[]).length}).<br>Tip: keep limits high while the app is young — lower them later to start earning.</p>
   <table><tr><th>Category</th><th>Free / 30 days</th><th>+ Verified bonus</th><th>Extra ad (₹)</th><th>Limit on</th><th></th></tr>
   ${(rl||[]).map(x=>`<tr><td><b>${esc(x.root_slug)}</b></td>
@@ -205,6 +207,10 @@ async function prices(m){
    <td><input type="checkbox" id="ro_${x.root_slug}" ${x.active?'checked':''}></td>
    <td><button class="btn p" data-rsave="${esc(x.root_slug)}">Save</button> <span class="err" id="re_${x.root_slug}"></span></td></tr>`).join('')}</table>
   <p class="sub" style="margin-top:12px">Website prices page (about) is separate — update it when you change prices.</p>`;
+  $('#gt_go').onclick=async()=>{const e=$('#gt_msg');e.textContent='';const em=$('#gt_email').value.trim();if(!em) return e.textContent='Email daalo';
+    if(!confirm(`${em} ko ${$('#gt_plan').selectedOptions[0].text} ${$('#gt_days').value} din ke liye free dena hai?`)) return;
+    const {data,error}=await sb.rpc('owner_grant_plan',{p_email:em,p_code:$('#gt_plan').value,p_days:+$('#gt_days').value});
+    if(error) return e.textContent=error.message; e.style.color='#16a34a'; e.textContent='Ho gaya — '+new Date(data.ends_at).toLocaleDateString('en-IN')+' tak'; };
   m.querySelectorAll('[data-rsave]').forEach(b=>b.onclick=async()=>{const c=b.dataset.rsave,e=$('#re_'+c);e.textContent='';
     const {error}=await sb.rpc('owner_set_root_limit',{p_root:c,p_free:+$('#rf_'+c).value,p_verified_bonus:+$('#rv_'+c).value,p_extra_paise:Math.round(Number($('#rx_'+c).value)*100),p_active:$('#ro_'+c).checked});
     if(error) return e.textContent=error.message; render();});
