@@ -31,7 +31,7 @@ Object.entries({
 }).forEach(([l, w]) => { T[l] = Object.assign(T[l] || {}, w); });
 const t = (k) => (T[lang] && T[lang][k]) || T.en[k] || k;
 const ICONS = new Set(["vehicles", "property", "mobiles", "electronics", "furniture-home", "fashion", "jobs", "services", "pets-animals", "agriculture", "hobbies", "business-industrial", "activities"]);
-const ic = (k) => ICONS.has(k) ? `<img src="/img/cat/${k}.webp" alt="" loading="lazy" width="120" height="120">` : '•';
+const ic = (k) => ICONS.has(k) ? `<img src="/img/cat/${k}.webp?v=2" alt="" loading="lazy" width="120" height="120">` : '•';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -209,7 +209,7 @@ async function viewHub(cat) {
   const sumN = (list) => list.reduce((a, c) => a + (N[c.id] || 0), 0);
   for (const k of kids) N[k.id] = sumN(groupOf(k));
   const num = (id) => (N[id] ? `<span class="hub-n">${N[id].toLocaleString('en-IN')}</span>` : '');
-  const tiles = kids.map((k) => { const img = SUB_IMG[k.slug] || (k.slug === cat.slug ? cat.slug : null); return `<a class="cat hub-t" href="#/c/${k.slug}"><span class="lbl">${esc(catName(k))}</span>${N[k.id] ? `<small>${N[k.id].toLocaleString('en-IN')}</small>` : ''}${img ? `<span class="ic"><img src="/img/cat/${img}.webp" alt="" loading="lazy" width="120" height="120"></span>` : ''}</a>`; }).join('');
+  const tiles = kids.map((k) => { const img = SUB_IMG[k.slug] || (k.slug === cat.slug ? cat.slug : null); return `<a class="cat hub-t" href="#/c/${k.slug}"><span class="lbl">${esc(catName(k))}</span>${N[k.id] ? `<small>${N[k.id].toLocaleString('en-IN')}</small>` : ''}${img ? `<span class="ic"><img src="/img/cat/${img}.webp?v=2" alt="" loading="lazy" width="120" height="120"></span>` : ''}</a>`; }).join('');
   // Popular brands block (Avito: "Популярные легковые автомобили")
   let brands = '';
   const hb = HUB_BRANDS[cat.slug];
