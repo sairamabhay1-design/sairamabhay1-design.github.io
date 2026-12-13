@@ -193,7 +193,7 @@ async function viewCatalog(slug) {
   ${subs.length ? `<div class="chips">${subs.map((s) => `<a class="chip" href="#/c/${s.slug}${location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''}">${esc(catName(s))}</a>`).join('')}</div>` : ''}
   <div class="lay"><div id="res">${skelGrid(9)}</div>
   <aside class="side"><form class="filters" id="flt">
-    <label>${t('price')}, ₹</label><div class="row2"><input name="pmin" type="number" min="0" placeholder="${t('from')}" value="${esc(p.pmin || '')}"><input name="pmax" type="number" min="0" placeholder="${t('to')}" value="${esc(p.pmax || '')}"></div>
+    <label>${t('price')}, ₹</label><div class="row2"><input name="pmin" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${esc(p.pmin || '')}"><input name="pmax" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${esc(p.pmax || '')}"></div>
     <div id="spf"></div>
     <label>${t('city')}</label><input name="city" placeholder="${t('allIndia')}" value="${esc(p.city || '')}">
     <label>${t('sort')}</label><select name="sort"><option value="">${t('newest')}</option><option value="cheap" ${p.sort === 'cheap' ? 'selected' : ''}>${t('cheap')}</option><option value="exp" ${p.sort === 'exp' ? 'selected' : ''}>${t('exp')}</option></select>
@@ -234,6 +234,8 @@ function sortOpts(key, opts) {
   const rest = opts.filter((o) => o !== 'Other').sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }));
   return opts.includes('Other') ? [...rest, 'Other'] : rest;
 }
+const isYearKey = (k) => /(^|_)year$/.test(k) || k === 'build_year' || k === 'established_year';
+const yearList = () => { const y = new Date().getFullYear() + 1; return Array.from({ length: y - 1969 }, (_, i) => y - i); };
 const letterOf = (o) => { const c = String(o).trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 
 /* Category field filters (Avito-style): chips, brand → model, number ranges. */
@@ -254,7 +256,12 @@ async function renderSpecFilters(cat, specs, ranges) {
   const fieldHtml = (f, sp) => {
     if (f.filter_kind === 'range') {
       const r = ranges[f.key] || [null, null];
-      return `<label>${esc(f.label)}</label><div class="row2"><input name="r0_${esc(f.key)}" type="number" min="0" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="number" min="0" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
+      if (isYearKey(f.key)) {
+        // Years: newest first in a dropdown (2026, 2025 …), never a 0-1-2 counter.
+        const sel = (name, v, ph) => `<select name="${name}"><option value="">${ph}</option>${yearList().map((y) => `<option ${String(v) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
+        return `<label>${esc(f.label)}</label><div class="row2">${sel('r0_' + esc(f.key), r[0], t('from'))}${sel('r1_' + esc(f.key), r[1], t('to'))}</div>`;
+      }
+      return `<label>${esc(f.label)}</label><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
     }
     let opts = f.options || [];
     if (f.depends_on && f.option_map) {
@@ -575,7 +582,8 @@ async function viewPost() {
       if (f.depends_on && f.option_map) return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" list="dl_${esc(f.key)}" autocomplete="off" ${f.required ? 'required' : ''}><datalist id="dl_${esc(f.key)}"></datalist></div>`;
       if (f.options && f.options.length && !f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${sortOpts(f.key, f.options).map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>`;
       if (f.options && f.options.length && f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><div class="chips" data-multi="${esc(f.key)}">${f.options.map((o) => `<label class="chip"><input type="checkbox" value="${esc(o)}" style="margin-right:6px">${esc(o)}</label>`).join('')}</div></div>`;
-      return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" ${f.input_type === 'number' ? 'type="number"' : ''} ${f.required ? 'required' : ''}></div>`;
+      if (f.input_type === 'number' && isYearKey(f.key)) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${yearList().map((y) => `<option>${y}</option>`).join('')}</select></div>`;
+      return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" ${f.input_type === 'number' ? 'type="text" inputmode="numeric" pattern="[0-9]*"' : ''} ${f.required ? 'required' : ''}></div>`;
     }).join('');
     for (const f of (fs || []).filter((x) => x.depends_on && x.option_map)) {
       const parent = dyn.querySelector(`[data-spec="${f.depends_on}"]`);

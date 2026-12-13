@@ -144,3 +144,4 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .sp-row:hover{background:#f4f5f7}.sp-row input{margin:0;width:16px;height:16px;accent-color:#2563eb}
 .sp-picked{background:#eef4ff;font-weight:700!important}
 .sp-picked-line{font-size:13px;font-weight:600;color:#2563eb;padding:0 12px}.sp-picked-line:not(:empty){padding:0 12px 8px}
+.filters .row2 select{width:100%;padding:9px 10px;border:1px solid #dfe1e6;border-radius:10px;font-size:15px;background:#fff}
