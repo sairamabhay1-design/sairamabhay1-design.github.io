@@ -21,9 +21,9 @@ const T = {
 let lang = localStorage.getItem('soko-lang') || 'en';
 // Filter-panel words (Avito-style lists).
 Object.entries({
-  en: { any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse' },
-  hi: { any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें' },
-  hinglish: { any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo' },
+  en: { any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse', showMore: 'Show more' },
+  hi: { any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें', showMore: 'और दिखाएँ' },
+  hinglish: { any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo', showMore: 'Aur dikhao' },
   ta: { any: 'ஏதேனும்', pickFirst: 'முதலில் தேர்வு செய்யவும்', typeName: 'பெயரை உள்ளிடவும்', popular: 'பிரபலமானவை', showAll: 'அனைத்தும் காட்டு', collapse: 'சுருக்கு' },
   te: { any: 'ఏదైనా', pickFirst: 'ముందు ఎంచుకోండి', typeName: 'పేరు టైప్ చేయండి', popular: 'ప్రసిద్ధమైనవి', showAll: 'అన్నీ చూపించు', collapse: 'మూసివేయి' },
   bn: { any: 'যেকোনো', pickFirst: 'আগে বেছে নিন', typeName: 'নাম লিখুন', popular: 'জনপ্রিয়', showAll: 'সব দেখান', collapse: 'গুটিয়ে নিন' },
@@ -248,6 +248,28 @@ const isYearKey = (k) => /(^|_)year$/.test(k) || k === 'build_year' || k === 'es
 const yearList = () => { const y = new Date().getFullYear() + 1; return Array.from({ length: y - 1969 }, (_, i) => y - i); };
 const letterOf = (o) => { const c = String(o).trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 
+
+// Own simple side-view silhouettes for body types (viewBox 64×30).
+const BODY_SVG = (() => {
+  const P = {
+    hatch: 'M4 22V17q1-3 6-3.5l8-1 7-6q2-1 6-1h17q3 0 5 2.5l4 6q2 1.5 2 4V22Z',
+    sedan: 'M3 22v-4q1-3 6-4l9-1 6-6q2-1 6-1h10q3 0 5 2l4 6 8 .5q3 .5 3 3.5V22Z',
+    csuv: 'M4 22v-6.5q0-2.5 4-3l8-1 5-6.5q1.5-1 4-1h23q3 0 5 3l4 5.5q2 1.5 2 3.5V22Z',
+    suv: 'M3 22v-7q0-2.5 4-3l8-1 5-6.5q1.5-1 4-1h28q3 0 4.5 2.5L60 12q1 1 1 3v7Z',
+    muv: 'M3 22v-6q0-3 4-3.5l6-1 7-7.5q1.5-1 4-1h33q3 0 3.5 3L61 14v8Z',
+    pickup: 'M3 22v-7q0-2 4-2.5l8-1 5-6.5q1-1 3-1h10q2 0 2 2v6h26v10Z',
+    van: 'M3 22v-9l7-9q1-1 3-1h46q2 0 2 2v17Z',
+    coupe: 'M3 22v-4q1-2.5 6-3l10-1.5 8-5.5q2-1 6-1h7q4 0 8 3l6 4q6 .5 7 3V22Z',
+    conv: 'M3 22v-4q1-2.5 6-3l13-1 3-5h2l-2 5h29q6 .5 7 3V22Z',
+  };
+  const W = { hatch: [15, 47] };
+  const map = { Hatchback: 'hatch', Sedan: 'sedan', 'Compact SUV': 'csuv', SUV: 'suv', 'MUV / MPV': 'muv', MUV: 'muv', Pickup: 'pickup', Van: 'van', Coupe: 'coupe', Convertible: 'conv' };
+  return (name) => {
+    const k = map[name] || 'sedan'; const [a, b] = W[k] || [15, 49];
+    return `<svg viewBox="0 0 64 30" aria-hidden="true"><path d="${P[k]}" fill="currentColor"/><circle cx="${a}" cy="23" r="4.6" fill="currentColor" stroke="#fff" stroke-width="1.6"/><circle cx="${b}" cy="23" r="4.6" fill="currentColor" stroke="#fff" stroke-width="1.6"/></svg>`;
+  };
+})();
+const COLOR_HEX = { White: '#fff', Black: '#111', Silver: 'linear-gradient(135deg,#eef0f2,#b9bdc3)', Grey: '#8e9196', Gray: '#8e9196', Red: '#d93a3a', Blue: '#2f6fd6', Green: '#2f9e5a', Gold: 'linear-gradient(135deg,#f3d27a,#c9962e)', 'Rose gold': '#e6b7a9', Purple: '#7b4fc9', Yellow: '#f2c94c', Orange: '#f2994a', Brown: '#8b5e3c', Beige: '#e8dcc4', Maroon: '#7a1f2b', Pink: '#f28cb1', 'Natural wood': '#b98a5a', Multicolour: 'conic-gradient(#d93a3a,#f2c94c,#2f9e5a,#2f6fd6,#7b4fc9,#d93a3a)' };
 /* Category field filters (Avito-style): chips, brand → model, number ranges. */
 document.addEventListener('click', (e) => {
   if (!e.target.closest || e.target.closest('.sp-box')) return;
@@ -283,6 +305,20 @@ async function renderSpecFilters(cat, specs, ranges) {
     }
     if (opts.length < 2 || opts.length > 80) return '';
     const on = new Set(sp[f.key] || []);
+    if (f.key === 'body_type') {
+      // Picture tiles, like Avito's body filter.
+      const tiles = opts.map((o, i) => `<label class="bt${i >= 6 ? ' bt-x' : ''}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}>${BODY_SVG(o)}<span>${esc(o)}</span></label>`).join('');
+      return head(f, on.size) + `<div class="bt-grid">${tiles}</div>${opts.length > 6 ? `<button type="button" class="sp-more bt-more">${t('showMore')}</button>` : ''}`;
+    }
+    if (/^colou?r$/.test(f.key)) {
+      return head(f, on.size) + `<div class="ck-list">${opts.map((o) => { const c = COLOR_HEX[o]; return `<label class="ck cl"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}><i style="${c ? `background:${c}` : ''}" class="${c ? '' : 'cl-other'}${o === 'White' ? ' cl-white' : ''}"></i><span>${esc(o)}</span></label>`; }).join('')}</div>`;
+    }
+    if (opts.length <= 3) {
+      // Two or three choices → pill buttons with "Any" (Avito's segmented control).
+      const cur = [...on][0] || '';
+      return `<div class="sp-h">${esc(f.label)}</div><div class="seg">` +
+        [['', t('any')], ...opts.map((o) => [o, o])].map(([v, l]) => `<label><input type="radio" name="f_${esc(f.key)}" value="${esc(v)}" ${cur === v ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('') + '</div>';
+    }
     if (opts.length <= 8) return head(f, on.size) + `<div class="ck-list">${opts.map((o) => ck(f.key, o, on.has(o))).join('')}</div>`;
     // Avito pattern: search box, chosen tags, a few popular, "Show all" opens the A–Z list in place.
     const popular = opts.filter((o) => o !== 'Other').slice(0, 5);
@@ -320,7 +356,7 @@ async function renderSpecFilters(cat, specs, ranges) {
     };
     const real = (v) => [...w.querySelectorAll('input[name^="f_"]')].find((x) => x.value === v);
     w.addEventListener('change', (e) => {
-      const c = e.target; if (c.type !== 'checkbox') return;
+      const c = e.target; if (c.type !== 'checkbox' && c.type !== 'radio') return;
       if (c.classList.contains('mirror')) { const r = real(c.dataset.v); if (r) r.checked = c.checked; }
       onPick((c.name || real(c.dataset.v)?.name || '').slice(2));
     });
@@ -328,6 +364,8 @@ async function renderSpecFilters(cat, specs, ranges) {
       const tag = e.target.closest('.sp-tag');
       if (tag) { const r = real(tag.dataset.v); if (r) { r.checked = false; onPick(r.name.slice(2)); } return; }
       if (e.target.closest('.sp-reset')) { w.querySelectorAll('input[name^="f_"]').forEach((x) => (x.checked = false)); const k = w.dataset.key; onPick(k); return; }
+      const btm = e.target.closest('.bt-more');
+      if (btm) { const g = w.querySelector('.bt-grid'); const op = !g.classList.contains('open'); g.classList.toggle('open', op); btm.textContent = op ? t('collapse') : t('showMore'); return; }
       const more = e.target.closest('.sp-more');
       if (more && b) {
         const allEl = b.querySelector('.sp-all'); const open = allEl.hidden;
