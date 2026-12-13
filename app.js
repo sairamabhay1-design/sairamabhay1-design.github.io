@@ -237,6 +237,10 @@ function sortOpts(key, opts) {
 const letterOf = (o) => { const c = String(o).trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 
 /* Category field filters (Avito-style): chips, brand → model, number ranges. */
+document.addEventListener('click', (e) => {
+  if (!e.target.closest || e.target.closest('.sp-box')) return;
+  document.querySelectorAll('.sp-list').forEach((l) => (l.hidden = true));
+});
 async function renderSpecFilters(cat, specs, ranges) {
   const box = $('#spf'); if (!box) return;
   const { data: fs } = await sb.from('category_fields').select('key,label,options,depends_on,option_map,filter_kind,input_type,sort_order').eq('category_id', cat.id).order('sort_order');
@@ -264,13 +268,19 @@ async function renderSpecFilters(cat, specs, ranges) {
         const L = letterOf(o); const head = alpha && o !== 'Other' && L !== last ? `<div class="sp-letter">${L}</div>` : ''; last = L;
         return `${head}<label class="sp-row" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`;
       }).join('');
-      return `<label>${esc(f.label)}${on.size ? ` <span class="muted small">(${on.size})</span>` : ''}</label><div class="sp-box"><input class="sp-search" type="search" placeholder="${t('find')}…"><div class="sp-list">${rows}</div></div>`;
+      const ph = picked.length ? picked.join(', ') : `${t('find')}…`;
+      return `<label>${esc(f.label)}${on.size ? ` <span class="muted small">(${on.size})</span>` : ''}</label><div class="sp-box"><input class="sp-search${picked.length ? ' has' : ''}" type="search" autocomplete="off" placeholder="${esc(ph)}"><div class="sp-list" hidden>${rows}</div></div>`;
     }
     return `<label>${esc(f.label)}</label><div class="spchips">${opts.map((o) => `<label class="chip${on.has(o) ? ' on' : ''}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''} hidden>${esc(o)}</label>`).join('')}</div>`;
   }).join('');
   box.innerHTML = html;
   box.querySelectorAll('.sp-box').forEach((b) => {
     const inp = b.querySelector('.sp-search');
+    const list = b.querySelector('.sp-list');
+    // The list opens only when the Find box is tapped, like a dropdown.
+    const open = () => { box.querySelectorAll('.sp-list').forEach((l) => { if (l !== list) l.hidden = true; }); list.hidden = false; };
+    inp.addEventListener('focus', open);
+    inp.addEventListener('click', open);
     inp.addEventListener('input', () => {
       const q = inp.value.trim().toLowerCase();
       b.querySelectorAll('.sp-row').forEach((r) => (r.style.display = !q || r.dataset.t.includes(q) ? '' : 'none'));
