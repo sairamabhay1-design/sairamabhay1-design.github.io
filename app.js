@@ -197,11 +197,17 @@ const SUB_IMG = { cars: 'vehicles', 'vintage-cars': 'vehicles', bicycles: 'bicyc
 const HUB_BRANDS = { vehicles: ['cars', 'Popular cars'], mobiles: ['mobile-phones', 'Popular phones'], electronics: ['laptops', 'Popular laptop brands'] };
 async function viewHub(cat) {
   document.title = `${catName(cat)} — Byzlo`;
-  const kids = children(cat.id);
+  // The tree has a few same-named twins (old + new slugs): show each name once.
+  const dedupe = (list) => { const seen = new Map(); for (const k of list) { const key = catName(k).toLowerCase(); (seen.get(key) || seen.set(key, []).get(key)).push(k); } return [...seen.values()]; };
+  const groups = dedupe(children(cat.id));
+  const kids = groups.map((g) => g.slice().sort((a, b) => children(b.id).length - children(a.id).length)[0]);
   app.innerHTML = `<div class="crumbs"><a href="#/">${t('home')}</a> › ${esc(catName(cat))}</div><h1 class="hub-h">${esc(catName(cat))} <span id="hubTotal"></span></h1><div id="hub">${skelGrid(6)}</div>`;
   const { data: cnt } = await sb.rpc('category_tree_counts', { p_root: cat.id });
   const N = Object.fromEntries((cnt || []).map((r) => [r.category_id, Number(r.n)]));
   $('#hubTotal').textContent = (N[cat.id] || 0).toLocaleString('en-IN');
+  const groupOf = (k) => groups.find((g) => g.includes(k)) || [k];
+  const sumN = (list) => list.reduce((a, c) => a + (N[c.id] || 0), 0);
+  for (const k of kids) N[k.id] = sumN(groupOf(k));
   const num = (id) => (N[id] ? `<span class="hub-n">${N[id].toLocaleString('en-IN')}</span>` : '');
   const tiles = kids.map((k) => { const img = SUB_IMG[k.slug] || (k.slug === cat.slug ? cat.slug : null); return `<a class="cat hub-t" href="#/c/${k.slug}"><span class="lbl">${esc(catName(k))}</span>${N[k.id] ? `<small>${N[k.id].toLocaleString('en-IN')}</small>` : ''}${img ? `<span class="ic"><img src="/img/cat/${img}.webp" alt="" loading="lazy" width="120" height="120"></span>` : ''}</a>`; }).join('');
   // Popular brands block (Avito: "Популярные легковые автомобили")
@@ -214,12 +220,14 @@ async function viewHub(cat) {
       sb.rpc('category_brand_counts', { p_cat: leaf.id }),
     ]);
     const C = Object.fromEntries((bc || []).map((r) => [r.brand, Number(r.n)]));
-    const list = ((f && f.options) || []).filter((b) => b !== 'Other').sort((a, b) => (C[b] || 0) - (C[a] || 0) || a.localeCompare(b));
+    // Most ads first; ties keep the field's own order (most popular in India first).
+    const base = ((f && f.options) || []).filter((b) => b !== 'Other');
+    const list = base.slice().sort((a, b) => (C[b] || 0) - (C[a] || 0) || base.indexOf(a) - base.indexOf(b));
     if (list.length) brands = `<section class="hub-brands"><h2>${esc(hb[1])} <a href="#/c/${leaf.slug}">${t('allLink')}</a></h2><div class="hub-cols">${list.map((b) => `<a href="#/c/${leaf.slug}?f_brand=${encodeURIComponent(b)}">${esc(b)}${C[b] ? ` <span class="hub-n">${C[b].toLocaleString('en-IN')}</span>` : ''}</a>`).join('')}</div></section>`;
   }
   // Sections for sub-categories that have their own children
-  const sections = kids.filter((k) => children(k.id).length).map((k) => {
-    const g = children(k.id); const more = g.length > 8;
+  const sections = kids.filter((k) => groupOf(k).some((x) => children(x.id).length)).map((k) => {
+    const g = dedupe(groupOf(k).flatMap((x) => children(x.id))).map((d) => d[0]); const more = g.length > 8;
     return `<section class="hub-sec"><h3><a href="#/c/${k.slug}">${esc(catName(k))}</a> ${num(k.id)}</h3><div class="hub-links">${g.slice(0, 8).map((x) => `<a href="#/c/${x.slug}">${esc(catName(x))} ${num(x.id)}</a>`).join('')}${more ? `<a class="hub-more" href="#/c/${k.slug}">${t('moreLink')} ›</a>` : ''}</div></section>`;
   }).join('');
   $('#hub').innerHTML = `<div class="cats hub-tiles">${tiles}</div>${brands}${sections ? `<div class="hub-grid">${sections}</div>` : ''}<h2 class="hub-fresh">${t('fresh')} · ${esc(catName(cat))} <a href="#/c/${cat.slug}?all=1">${t('allLink')}</a></h2><div id="hubFeed">${skelGrid(4)}</div>`;
