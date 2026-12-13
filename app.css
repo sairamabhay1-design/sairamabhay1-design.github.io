@@ -211,3 +211,6 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .cats .cat:hover .ic{transform:scale(1.06) translate(-2px,-2px)}
 .cats .cat.all{--tint:#1b6ef3!important;color:#fff}.cats .cat.all:hover{background:#1660d8}
 @media (max-width:640px){.cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.cats .cat{height:92px;padding:9px 10px 0;font-size:13px;border-radius:14px}.cats .cat .ic{width:78px;height:78px;right:-10px;bottom:-16px}}
+.cats .cat .lbl{max-width:72%;word-break:normal;hyphens:auto}
+.cats .cat .ic{width:92px;height:92px;right:-12px;bottom:-18px}
+@media (max-width:640px){.cats .cat .lbl{max-width:100%}.cats .cat .ic{width:66px;height:66px;right:-8px;bottom:-12px}}
