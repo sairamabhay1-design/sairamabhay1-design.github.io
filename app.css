@@ -145,3 +145,32 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .sp-picked{background:#eef4ff;font-weight:700!important}
 .sp-picked-line{font-size:13px;font-weight:600;color:#2563eb;padding:0 12px}.sp-picked-line:not(:empty){padding:0 12px 8px}
 .filters .row2 select{width:100%;padding:9px 10px;border:1px solid #dfe1e6;border-radius:10px;font-size:15px;background:#fff}
+
+/* ---- Avito-style filter panel ---- */
+.filters{background:#fff;border-radius:16px;padding:6px 16px 16px;box-shadow:0 0 0 1px #eceef2}
+.filters>label,.sp-h{display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:16px;color:#000;margin:20px 0 10px}
+.sp-reset{background:none;border:0;padding:0;color:#0099f7;font-size:14px;font-weight:500;cursor:pointer}
+.sp-reset[hidden]{display:none}
+.filters input:not([type=checkbox]),.filters select,.filters .row2 select{background:#f2f1f0;border:0;border-radius:12px;height:44px;padding:0 15px;font-size:15px;color:#000;box-shadow:none}
+.filters input:not([type=checkbox]):focus,.filters select:focus{outline:2px solid #0099f7;outline-offset:-2px;background:#fff}
+.filters input::placeholder{color:#8f8f8f}
+.sp-box{position:static;border:0;background:none}
+.sp-search{width:100%;box-sizing:border-box}
+.filters label.ck{display:flex;align-items:center;gap:12px;margin:0;padding:6px 0;font-weight:400;font-size:15px;line-height:1.3;cursor:pointer;color:#000}
+.ck input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.ck i{flex:none;width:18px;height:18px;border-radius:4px;background:#e3e2e1;position:relative;transition:background .12s}
+.ck:hover i{background:#d6d5d3}
+.ck input:checked+i{background:#000}
+.ck input:checked+i::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ck-list{display:flex;flex-direction:column}
+.sp-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.sp-tags:empty{display:none}
+.sp-tag{background:#f2f1f0;border:0;border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer;color:#000}
+.sp-tag:hover{background:#e6e5e3}
+.sp-sub{font-weight:700;font-size:15px;margin:12px 0 4px}
+.sp-pop[hidden],.sp-all[hidden]{display:none}
+.sp-all{max-height:280px;overflow-y:auto;margin-top:8px;padding-right:4px}
+.sp-all .sp-letter{font-size:13px;font-weight:700;color:#8f8f8f;padding:8px 0 2px}
+.sp-more{background:none;border:0;padding:8px 0 0;color:#0099f7;font-size:15px;cursor:pointer}
+.sp-off{background:#f2f1f0;border-radius:12px;height:44px;display:flex;align-items:center;padding:0 15px;color:#8f8f8f;font-size:15px}
+.filters .btn-primary{border-radius:12px;height:48px;font-size:16px}

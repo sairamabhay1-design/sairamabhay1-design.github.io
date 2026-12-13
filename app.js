@@ -19,6 +19,16 @@ const T = {
   mr: {"favorites": "आवडते", "messages": "संदेश", "login": "लॉग इन", "postAd": "जाहिरात टाका", "allCats": "सर्व श्रेणी", "find": "शोधा", "searchPh": "काहीही शोधा", "cityPh": "संपूर्ण भारत", "tagline": "जवळपास सुरक्षितपणे खरेदी-विक्री करा.", "fresh": "नवीन शिफारसी", "heroH": "तुमच्या जवळ काहीही खरेदी-विक्री करा", "heroP": "फोन, बाइक, फर्निचर, नोकऱ्या आणि बरेच काही — तुमच्या शहरातील लोकांकडून. सुरक्षित चॅट करा, नंबर लपलेला राहतो.", "heroS1": "मोफत जाहिरात", "heroS2": "नंबर लपलेला", "heroS3": "जवळचे आधी", "allIndia": "संपूर्ण भारत", "noAds": "जाहिराती सापडल्या नाहीत", "tryOther": "दुसरा शोध किंवा श्रेणी वापरून पहा.", "price": "किंमत", "from": "पासून", "to": "पर्यंत", "city": "शहर", "sort": "क्रम", "newest": "नवीन", "cheap": "सर्वात स्वस्त", "exp": "सर्वात महाग", "apply": "जाहिराती दाखवा", "reset": "रीसेट", "loadMore": "आणखी दाखवा", "showPhone": "फोन नंबर दाखवा", "write": "संदेश लिहा", "specs": "वैशिष्ट्ये", "desc": "वर्णन", "location": "ठिकाण", "similar": "तत्सम जाहिराती", "seller": "विक्रेता", "onByzlo": "Byzlo वर पासून", "verified": "सत्यापित", "negotiable": "किंमत कमी-जास्त होईल", "views": "वेळा पाहिले", "posted": "टाकली", "reviews": "पुनरावलोकने", "noReviews": "अजून पुनरावलोकने नाहीत", "sellerAds": "या विक्रेत्याच्या जाहिराती", "share": "शेअर", "copied": "लिंक कॉपी झाली", "loginTitle": "लॉग इन किंवा साइन अप", "email": "ईमेल", "sendCode": "कोड मिळवा", "code": "ईमेलमधील कोड", "verify": "लॉग इन", "codeSent": "कोड पाठवला:", "logout": "लॉग आउट", "myAds": "माझ्या जाहिराती", "active": "सक्रिय", "sold": "विकले", "needLogin": "आधी लॉग इन करा", "noChats": "अजून संदेश नाहीत", "typeMsg": "संदेश लिहा…", "send": "पाठवा", "offer": "ऑफर", "accepted": "स्वीकारले", "declined": "नाकारले", "pending": "प्रलंबित", "ownAd": "ही तुमची जाहिरात आहे", "noFav": "अजून आवडते नाहीत", "favHint": "सेव्ह करण्यासाठी कोणत्याही जाहिरातीवर ♡ दाबा.", "photos": "फोटो", "addPhoto": "फोटो जोडा", "category": "श्रेणी", "chooseCat": "श्रेणी निवडा", "title": "शीर्षक", "titlePh": "उदा. iPhone 13, 128 GB", "description": "वर्णन", "descPh": "स्थिती, विकण्याचे कारण, सोबत काय आहे…", "priceInr": "किंमत, ₹", "place": "ठिकाण", "placePh": "तुमचे शहर किंवा भाग टाइप करा", "publish": "जाहिरात प्रकाशित करा", "publishing": "प्रकाशित होत आहे…", "published": "जाहिरात प्रकाशित! थोड्या तपासणीनंतर दिसेल.", "required": "आवश्यक माहिती भरा", "pickPlace": "यादीतून ठिकाण निवडा", "select": "निवडा", "yes": "हो", "no": "नाही", "phoneHidden": "विक्रेत्याला चॅट आवडते. संदेश लिहा.", "backToChats": "← सर्व चॅट", "today": "आज", "yesterday": "काल", "results": "जाहिराती", "inCat": "मध्ये", "home": "मुख्यपृष्ठ", "profile": "प्रोफाइल", "getApp": "Byzlo ॲप — लवकरच iOS आणि Android वर", "safe": "ॲपमध्ये Safe Deal ने पैसे द्या: वस्तू मिळाल्यावरच पैसे विक्रेत्याला जातात.", "report": "अनोळखी लोकांना आधी पैसे देऊ नका. सार्वजनिक ठिकाणी भेटा.", "askPrice": "किंमत विचारा"}
 };
 let lang = localStorage.getItem('soko-lang') || 'en';
+// Filter-panel words (Avito-style lists).
+Object.entries({
+  en: { any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse' },
+  hi: { any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें' },
+  hinglish: { any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo' },
+  ta: { any: 'ஏதேனும்', pickFirst: 'முதலில் தேர்வு செய்யவும்', typeName: 'பெயரை உள்ளிடவும்', popular: 'பிரபலமானவை', showAll: 'அனைத்தும் காட்டு', collapse: 'சுருக்கு' },
+  te: { any: 'ఏదైనా', pickFirst: 'ముందు ఎంచుకోండి', typeName: 'పేరు టైప్ చేయండి', popular: 'ప్రసిద్ధమైనవి', showAll: 'అన్నీ చూపించు', collapse: 'మూసివేయి' },
+  bn: { any: 'যেকোনো', pickFirst: 'আগে বেছে নিন', typeName: 'নাম লিখুন', popular: 'জনপ্রিয়', showAll: 'সব দেখান', collapse: 'গুটিয়ে নিন' },
+  mr: { any: 'कोणतेही', pickFirst: 'आधी निवडा', typeName: 'नाव लिहा', popular: 'लोकप्रिय', showAll: 'सर्व दाखवा', collapse: 'लहान करा' },
+}).forEach(([l, w]) => { T[l] = Object.assign(T[l] || {}, w); });
 const t = (k) => (T[lang] && T[lang][k]) || T.en[k] || k;
 const ICONS = new Set(["vehicles", "property", "mobiles", "electronics", "furniture-home", "fashion", "jobs", "services", "pets-animals", "agriculture", "hobbies", "business-industrial", "activities"]);
 const ic = (k) => ICONS.has(k) ? `<img src="/img/cat/${k}.webp" alt="" loading="lazy" width="120" height="120">` : '•';
@@ -248,73 +258,95 @@ async function renderSpecFilters(cat, specs, ranges) {
   const { data: fs } = await sb.from('category_fields').select('key,label,options,depends_on,option_map,filter_kind,input_type,sort_order').eq('category_id', cat.id).order('sort_order');
   const rows = (fs || []).filter((f) => f.filter_kind !== 'none');
   const parents = new Set(rows.map((f) => f.depends_on).filter(Boolean));
+  const labelOf = (k) => rows.find((f) => f.key === k)?.label || k;
   const checked = () => {
     const cur = {};
     box.querySelectorAll('input[name^="f_"]:checked').forEach((i) => (cur[i.name.slice(2)] = cur[i.name.slice(2)] || []).push(i.value));
     return cur;
   };
+  const ck = (key, o, on, named = true) => `<label class="ck"><input type="checkbox" ${named ? `name="f_${esc(key)}"` : 'class="mirror"'} data-v="${esc(o)}" value="${esc(o)}" ${on ? 'checked' : ''}><i></i><span>${esc(o)}</span></label>`;
+  const head = (f, n) => `<div class="sp-h">${esc(f.label)}<button type="button" class="sp-reset" ${n ? '' : 'hidden'}>${t('reset')}</button></div>`;
   const fieldHtml = (f, sp) => {
     if (f.filter_kind === 'range') {
       const r = ranges[f.key] || [null, null];
       if (isYearKey(f.key)) {
-        // Years: newest first in a dropdown (2026, 2025 …), never a 0-1-2 counter.
         const sel = (name, v, ph) => `<select name="${name}"><option value="">${ph}</option>${yearList().map((y) => `<option ${String(v) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
-        return `<label>${esc(f.label)}</label><div class="row2">${sel('r0_' + esc(f.key), r[0], t('from'))}${sel('r1_' + esc(f.key), r[1], t('to'))}</div>`;
+        return `<div class="sp-h">${esc(f.label)}</div><div class="row2">${sel('r0_' + esc(f.key), r[0], t('from'))}${sel('r1_' + esc(f.key), r[1], t('to'))}</div>`;
       }
-      return `<label>${esc(f.label)}</label><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
+      return `<div class="sp-h">${esc(f.label)}</div><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
     }
     let opts = f.options || [];
     if (f.depends_on && f.option_map) {
       const ps = sp[f.depends_on] || [];
-      if (!ps.length) return '';
+      if (!ps.length) return `<div class="sp-h">${esc(f.label)}</div><div class="sp-off">${t('any')} · ${esc(labelOf(f.depends_on))} ${t('pickFirst')}</div>`;
       opts = [...new Set(ps.flatMap((b) => f.option_map[b] || []))].filter((m) => m !== 'Other');
     }
     if (opts.length < 2 || opts.length > 80) return '';
     const on = new Set(sp[f.key] || []);
-    if (opts.length > 8) {
-      // Long lists: only a Find box; the A–Z list drops down when it is tapped.
-      const sorted = sortOpts(f.key, opts); const alpha = ALPHA_KEYS.has(f.key);
-      let last = '';
-      const list = sorted.map((o) => {
-        const L = letterOf(o); const head = alpha && o !== 'Other' && L !== last ? `<div class="sp-letter">${L}</div>` : ''; last = L;
-        return `${head}<label class="sp-row" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`;
-      }).join('');
-      return `<label>${esc(f.label)} <span class="muted small sp-count">${on.size ? `(${on.size})` : ''}</span></label><div class="sp-box"><input class="sp-search" type="text" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('find')}…"><div class="sp-picked-line">${[...on].map(esc).join(', ')}</div><div class="sp-list" hidden>${list}</div></div>`;
-    }
-    return `<label>${esc(f.label)}</label><div class="spchips">${opts.map((o) => `<label class="chip${on.has(o) ? ' on' : ''}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''} hidden>${esc(o)}</label>`).join('')}</div>`;
+    if (opts.length <= 8) return head(f, on.size) + `<div class="ck-list">${opts.map((o) => ck(f.key, o, on.has(o))).join('')}</div>`;
+    // Avito pattern: search box, chosen tags, a few popular, "Show all" opens the A–Z list in place.
+    const popular = opts.filter((o) => o !== 'Other').slice(0, 5);
+    const sorted = sortOpts(f.key, opts); const alpha = ALPHA_KEYS.has(f.key);
+    let last = '';
+    const all = sorted.map((o) => {
+      const L = letterOf(o); const h = alpha && o !== 'Other' && L !== last ? `<div class="sp-letter">${L}</div>` : ''; last = L;
+      return h + ck(f.key, o, on.has(o)).replace('<label class="ck"', `<label class="ck" data-t="${esc(o.toLowerCase())}"`);
+    }).join('');
+    return head(f, on.size) +
+      `<div class="sp-box"><input class="sp-search" type="text" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('typeName')}">` +
+      `<div class="sp-tags">${[...on].map((v) => `<button type="button" class="sp-tag" data-v="${esc(v)}">${esc(v)} ×</button>`).join('')}</div>` +
+      `<div class="sp-pop"><div class="sp-sub">${t('popular')}</div>${popular.map((o) => ck(f.key, o, on.has(o), false)).join('')}</div>` +
+      `<div class="sp-all" hidden>${all}</div>` +
+      `<button type="button" class="sp-more" data-n="${opts.length}">${t('showAll')} (${opts.length})</button></div>`;
   };
   const wire = (w) => {
     const b = w.querySelector('.sp-box');
-    if (b) {
-      const inp = b.querySelector('.sp-search'); const list = b.querySelector('.sp-list');
-      const open = () => { box.querySelectorAll('.sp-list').forEach((l) => { if (l !== list) l.hidden = true; }); list.hidden = false; };
-      inp.addEventListener('focus', open);
-      inp.addEventListener('click', open);
-      inp.addEventListener('input', () => {
-        open();
-        const q = inp.value.trim().toLowerCase();
-        b.querySelectorAll('.sp-row').forEach((r) => (r.style.display = !q || r.dataset.t.includes(q) ? '' : 'none'));
-        b.querySelectorAll('.sp-letter').forEach((l) => (l.style.display = q ? 'none' : ''));
-      });
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-    }
-    w.querySelectorAll('input[type=checkbox]').forEach((c) => c.addEventListener('change', () => {
-      const key = c.name.slice(2);
-      c.closest('.chip')?.classList.toggle('on', c.checked);
+    const sync = () => {
+      const vals = [...w.querySelectorAll('input[name^="f_"]:checked')].map((x) => x.value);
+      const rs = w.querySelector('.sp-reset'); if (rs) rs.hidden = !vals.length;
       if (b) {
-        // Keep the list open; just refresh the count and the chosen line.
-        const vals = [...b.querySelectorAll('input:checked')].map((x) => x.value);
-        w.querySelector('.sp-count').textContent = vals.length ? `(${vals.length})` : '';
-        b.querySelector('.sp-picked-line').textContent = vals.join(', ');
+        b.querySelectorAll('input.mirror').forEach((m) => (m.checked = vals.includes(m.dataset.v)));
+        b.querySelector('.sp-tags').innerHTML = vals.map((v) => `<button type="button" class="sp-tag" data-v="${esc(v)}">${esc(v)} ×</button>`).join('');
       }
+    };
+    const onPick = (key) => {
+      sync();
       if (!parents.has(key)) return;
-      // Brand changed → redraw only the dependent fields (models), not this list.
       const cur = checked();
       rows.filter((f) => f.depends_on === key).forEach((f) => {
         const dw = box.querySelector(`.spf[data-key="${f.key}"]`);
         if (dw) { dw.innerHTML = fieldHtml(f, cur); wire(dw); }
       });
-    }));
+    };
+    const real = (v) => [...w.querySelectorAll('input[name^="f_"]')].find((x) => x.value === v);
+    w.addEventListener('change', (e) => {
+      const c = e.target; if (c.type !== 'checkbox') return;
+      if (c.classList.contains('mirror')) { const r = real(c.dataset.v); if (r) r.checked = c.checked; }
+      onPick((c.name || real(c.dataset.v)?.name || '').slice(2));
+    });
+    w.addEventListener('click', (e) => {
+      const tag = e.target.closest('.sp-tag');
+      if (tag) { const r = real(tag.dataset.v); if (r) { r.checked = false; onPick(r.name.slice(2)); } return; }
+      if (e.target.closest('.sp-reset')) { w.querySelectorAll('input[name^="f_"]').forEach((x) => (x.checked = false)); const k = w.dataset.key; onPick(k); return; }
+      const more = e.target.closest('.sp-more');
+      if (more && b) {
+        const allEl = b.querySelector('.sp-all'); const open = allEl.hidden;
+        allEl.hidden = !open; b.querySelector('.sp-pop').hidden = open;
+        more.textContent = open ? t('collapse') : `${t('showAll')} (${more.dataset.n})`;
+      }
+    });
+    if (b) {
+      const inp = b.querySelector('.sp-search');
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim().toLowerCase();
+        const allEl = b.querySelector('.sp-all');
+        allEl.hidden = !q && b.querySelector('.sp-more').textContent !== t('collapse');
+        b.querySelector('.sp-pop').hidden = !!q || !allEl.hidden;
+        allEl.querySelectorAll('.ck').forEach((r) => (r.style.display = !q || r.dataset.t.includes(q) ? '' : 'none'));
+        allEl.querySelectorAll('.sp-letter').forEach((l) => (l.style.display = q ? 'none' : ''));
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    }
   };
   box.innerHTML = rows.map((f) => `<div class="spf" data-key="${esc(f.key)}">${fieldHtml(f, specs)}</div>`).join('');
   box.querySelectorAll('.spf').forEach(wire);
