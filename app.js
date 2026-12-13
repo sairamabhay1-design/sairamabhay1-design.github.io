@@ -21,9 +21,9 @@ const T = {
 let lang = localStorage.getItem('soko-lang') || 'en';
 // Filter-panel words (Avito-style lists).
 Object.entries({
-  en: { any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse', showMore: 'Show more', allLink: 'All', moreLink: 'More' },
-  hi: { any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें', showMore: 'और दिखाएँ', allLink: 'सभी', moreLink: 'और' },
-  hinglish: { any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo', showMore: 'Aur dikhao', allLink: 'Sab', moreLink: 'Aur' },
+  en: { meetSafe: 'Byzlo never asks you to pay for an item through the site. Meet the seller, check the item, then pay them directly.', any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse', showMore: 'Show more', allLink: 'All', moreLink: 'More' },
+  hi: { meetSafe: 'Byzlo कभी भी सामान का पैसा साइट से नहीं लेता। विक्रेता से मिलें, सामान जाँचें, फिर सीधे उन्हें भुगतान करें।', any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें', showMore: 'और दिखाएँ', allLink: 'सभी', moreLink: 'और' },
+  hinglish: { meetSafe: 'Byzlo kabhi saamaan ka paisa site se nahi leta. Seller se milo, saamaan check karo, phir seedha unko pay karo.', any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo', showMore: 'Aur dikhao', allLink: 'Sab', moreLink: 'Aur' },
   ta: { any: 'ஏதேனும்', pickFirst: 'முதலில் தேர்வு செய்யவும்', typeName: 'பெயரை உள்ளிடவும்', popular: 'பிரபலமானவை', showAll: 'அனைத்தும் காட்டு', collapse: 'சுருக்கு' },
   te: { any: 'ఏదైనా', pickFirst: 'ముందు ఎంచుకోండి', typeName: 'పేరు టైప్ చేయండి', popular: 'ప్రసిద్ధమైనవి', showAll: 'అన్నీ చూపించు', collapse: 'మూసివేయి' },
   bn: { any: 'যেকোনো', pickFirst: 'আগে বেছে নিন', typeName: 'নাম লিখুন', popular: 'জনপ্রিয়', showAll: 'সব দেখান', collapse: 'গুটিয়ে নিন' },
@@ -509,7 +509,7 @@ async function viewAd(id) {
         <div><b>${esc(name)}</b> ${seller?.is_verified ? `<span class="vbadge">✓</span>` : ''}<br>
         <span class="stars">${'★'.repeat(Math.round(seller?.rating || 0))}${'☆'.repeat(5 - Math.round(seller?.rating || 0))}</span> <span class="small muted">${seller?.reviews_count || 0} ${t('reviews')}</span><br>
         <span class="small muted">${t('onByzlo')} ${seller ? new Date(seller.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ''}</span></div></a>
-      <div class="box small muted">🛡️ ${t('safe')}<br><br>⚠️ ${t('report')}</div>
+      <div class="box small muted">🛡️ ${t('meetSafe')}<br><br>⚠️ ${t('report')}</div>
     </aside>
   </div>`;
   if (photos.length > 1) {

@@ -127,7 +127,7 @@ async function main() {
 <div class="cta"><a class="btn" href="/#/ad/${l.id}">Chat with seller</a><a class="btn ghost" href="${PLAY}">Get the app</a></div></div>
 ${l.description ? `<div class="box"><h2 style="margin-top:0;font-size:17px">Description</h2><div class="desc">${esc(clip(l.description, 3000))}</div></div>` : ''}
 ${specs.length ? `<div class="box"><dl class="specs">${specs.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd style="margin:0">${esc(v)}</dd>`).join('')}</dl></div>` : ''}
-<div class="box safe"><b>Stay safe:</b> meet in a public place, check the item before paying, and never share an OTP or scan a QR code to "receive" money. Use Byzlo Safe Deal or a handover code for big amounts.</div></div></div>`;
+<div class="box safe"><b>Stay safe:</b> meet in a public place, check the item before paying, and never share an OTP or scan a QR code to "receive" money. Byzlo never collects payment for items — pay the seller directly after you see the item.</div></div></div>`;
     const jsonld = {
       '@context': 'https://schema.org',
       '@type': 'Product',
