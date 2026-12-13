@@ -245,68 +245,72 @@ async function renderSpecFilters(cat, specs, ranges) {
   const box = $('#spf'); if (!box) return;
   const { data: fs } = await sb.from('category_fields').select('key,label,options,depends_on,option_map,filter_kind,input_type,sort_order').eq('category_id', cat.id).order('sort_order');
   const rows = (fs || []).filter((f) => f.filter_kind !== 'none');
-  const html = rows.map((f) => {
+  const parents = new Set(rows.map((f) => f.depends_on).filter(Boolean));
+  const checked = () => {
+    const cur = {};
+    box.querySelectorAll('input[name^="f_"]:checked').forEach((i) => (cur[i.name.slice(2)] = cur[i.name.slice(2)] || []).push(i.value));
+    return cur;
+  };
+  const fieldHtml = (f, sp) => {
     if (f.filter_kind === 'range') {
       const r = ranges[f.key] || [null, null];
       return `<label>${esc(f.label)}</label><div class="row2"><input name="r0_${esc(f.key)}" type="number" min="0" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="number" min="0" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
     }
     let opts = f.options || [];
     if (f.depends_on && f.option_map) {
-      const parents = specs[f.depends_on] || [];
-      if (!parents.length) return '';
-      opts = [...new Set(parents.flatMap((b) => f.option_map[b] || []))].filter((m) => m !== 'Other');
+      const ps = sp[f.depends_on] || [];
+      if (!ps.length) return '';
+      opts = [...new Set(ps.flatMap((b) => f.option_map[b] || []))].filter((m) => m !== 'Other');
     }
     if (opts.length < 2 || opts.length > 80) return '';
-    const on = new Set(specs[f.key] || []);
+    const on = new Set(sp[f.key] || []);
     if (opts.length > 8) {
-      // Long lists: an A–Z column box with search, like Avito's brand list.
+      // Long lists: only a Find box; the A–Z list drops down when it is tapped.
       const sorted = sortOpts(f.key, opts); const alpha = ALPHA_KEYS.has(f.key);
-      const picked = sorted.filter((o) => on.has(o));
       let last = '';
-      const pickRows = picked.map((o) => `<label class="sp-row sp-picked" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" checked><span>${esc(o)}</span></label>`).join('');
-      const rows = pickRows + sorted.filter((o) => !on.has(o)).map((o) => {
+      const list = sorted.map((o) => {
         const L = letterOf(o); const head = alpha && o !== 'Other' && L !== last ? `<div class="sp-letter">${L}</div>` : ''; last = L;
         return `${head}<label class="sp-row" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`;
       }).join('');
-      const ph = picked.length ? picked.join(', ') : `${t('find')}…`;
-      return `<label>${esc(f.label)}${on.size ? ` <span class="muted small">(${on.size})</span>` : ''}</label><div class="sp-box"><input class="sp-search${picked.length ? ' has' : ''}" type="search" autocomplete="off" placeholder="${esc(ph)}"><div class="sp-list" hidden>${rows}</div></div>`;
+      return `<label>${esc(f.label)} <span class="muted small sp-count">${on.size ? `(${on.size})` : ''}</span></label><div class="sp-box"><input class="sp-search" type="text" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${t('find')}…"><div class="sp-picked-line">${[...on].map(esc).join(', ')}</div><div class="sp-list" hidden>${list}</div></div>`;
     }
     return `<label>${esc(f.label)}</label><div class="spchips">${opts.map((o) => `<label class="chip${on.has(o) ? ' on' : ''}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''} hidden>${esc(o)}</label>`).join('')}</div>`;
-  }).join('');
-  box.innerHTML = html;
-  box.querySelectorAll('.sp-box').forEach((b) => {
-    const inp = b.querySelector('.sp-search');
-    const list = b.querySelector('.sp-list');
-    // The list opens only when the Find box is tapped, like a dropdown.
-    const open = () => { box.querySelectorAll('.sp-list').forEach((l) => { if (l !== list) l.hidden = true; }); list.hidden = false; };
-    inp.addEventListener('focus', open);
-    inp.addEventListener('click', open);
-    inp.addEventListener('input', () => {
-      const q = inp.value.trim().toLowerCase();
-      b.querySelectorAll('.sp-row').forEach((r) => (r.style.display = !q || r.dataset.t.includes(q) ? '' : 'none'));
-      b.querySelectorAll('.sp-letter').forEach((l) => (l.style.display = q ? 'none' : ''));
-    });
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
-  });
-  box.querySelectorAll('.sp-row input').forEach((inp) => inp.addEventListener('change', () => {
-    const key = inp.name.slice(2);
-    if (!parents.has(key)) return;
-    const cur = {};
-    box.querySelectorAll('input[name^="f_"]:checked').forEach((i) => (cur[i.name.slice(2)] = cur[i.name.slice(2)] || []).push(i.value));
-    renderSpecFilters(cat, cur, {});
-  }));
-  const parents = new Set(rows.map((f) => f.depends_on).filter(Boolean));
-  box.querySelectorAll('.spchips .chip').forEach((c) => c.addEventListener('change', () => {
-    const inp = c.querySelector('input'); c.classList.toggle('on', inp.checked);
-    const key = inp.name.slice(2);
-    if (!parents.has(key)) return;
-    // Brand changed → redraw so the model list follows the chosen brands.
-    const cur = {};
-    box.querySelectorAll('input[name^="f_"]:checked').forEach((i) => (cur[i.name.slice(2)] = cur[i.name.slice(2)] || []).push(i.value));
-    const rr = {};
-    rows.filter((f) => f.filter_kind === 'range').forEach((f) => { const a = box.querySelector(`[name="r0_${f.key}"]`)?.value; const b = box.querySelector(`[name="r1_${f.key}"]`)?.value; if (a || b) rr[f.key] = [a ? Number(a) : null, b ? Number(b) : null]; });
-    renderSpecFilters(cat, cur, rr);
-  }));
+  };
+  const wire = (w) => {
+    const b = w.querySelector('.sp-box');
+    if (b) {
+      const inp = b.querySelector('.sp-search'); const list = b.querySelector('.sp-list');
+      const open = () => { box.querySelectorAll('.sp-list').forEach((l) => { if (l !== list) l.hidden = true; }); list.hidden = false; };
+      inp.addEventListener('focus', open);
+      inp.addEventListener('click', open);
+      inp.addEventListener('input', () => {
+        open();
+        const q = inp.value.trim().toLowerCase();
+        b.querySelectorAll('.sp-row').forEach((r) => (r.style.display = !q || r.dataset.t.includes(q) ? '' : 'none'));
+        b.querySelectorAll('.sp-letter').forEach((l) => (l.style.display = q ? 'none' : ''));
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    }
+    w.querySelectorAll('input[type=checkbox]').forEach((c) => c.addEventListener('change', () => {
+      const key = c.name.slice(2);
+      c.closest('.chip')?.classList.toggle('on', c.checked);
+      if (b) {
+        // Keep the list open; just refresh the count and the chosen line.
+        const vals = [...b.querySelectorAll('input:checked')].map((x) => x.value);
+        w.querySelector('.sp-count').textContent = vals.length ? `(${vals.length})` : '';
+        b.querySelector('.sp-picked-line').textContent = vals.join(', ');
+      }
+      if (!parents.has(key)) return;
+      // Brand changed → redraw only the dependent fields (models), not this list.
+      const cur = checked();
+      rows.filter((f) => f.depends_on === key).forEach((f) => {
+        const dw = box.querySelector(`.spf[data-key="${f.key}"]`);
+        if (dw) { dw.innerHTML = fieldHtml(f, cur); wire(dw); }
+      });
+    }));
+  };
+  box.innerHTML = rows.map((f) => `<div class="spf" data-key="${esc(f.key)}">${fieldHtml(f, specs)}</div>`).join('');
+  box.querySelectorAll('.spf').forEach(wire);
 }
 
 async function viewAd(id) {
