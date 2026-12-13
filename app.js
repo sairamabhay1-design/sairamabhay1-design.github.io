@@ -150,8 +150,15 @@ async function viewHome() {
   await renderList($('#feed'), { city });
 }
 
-async function renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, title } = {}, offset = 0, append = false) {
+async function renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, title, catId, specs, ranges } = {}, offset = 0, append = false) {
   let query = baseQuery();
+  // Category field filters (brand/model/size… and ranges) go through feed_search.
+  if (catId && ((specs && Object.keys(specs).length) || (ranges && Object.keys(ranges).length))) {
+    const { data: hits, error: e1 } = await sb.rpc('feed_search', { p_cat: catId, p_specs: specs || {}, p_ranges: ranges || {}, p_sort: 'date', p_limit: 500, p_offset: 0 });
+    if (e1) { el.innerHTML = `<div class="empty">⚠️ ${esc(e1.message)}</div>`; return; }
+    const ids = (hits || []).map((h) => h.id);
+    query = query.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
+  }
   if (catIds) query = query.in('category_id', catIds);
   if (sellerId) query = query.eq('seller_id', sellerId);
   if (city) query = query.ilike('city', `%${clean(city)}%`);
@@ -168,7 +175,7 @@ async function renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, tit
   else el.innerHTML = `${title ? `<p class="muted">${count ?? rows.length} ${t('results')}</p>` : ''}<div class="grid">${html}</div>`;
   if (count != null && offset + rows.length < count) {
     el.insertAdjacentHTML('beforeend', `<div class="more" style="text-align:center;margin:26px 0"><button class="btn btn-ghost">${t('loadMore')}</button></div>`);
-    el.querySelector('.more button').onclick = () => renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId }, offset + PAGE, true);
+    el.querySelector('.more button').onclick = () => renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, catId, specs, ranges }, offset + PAGE, true);
   }
 }
 
@@ -187,6 +194,7 @@ async function viewCatalog(slug) {
   <div class="lay"><div id="res">${skelGrid(9)}</div>
   <aside class="side"><form class="filters" id="flt">
     <label>${t('price')}, ₹</label><div class="row2"><input name="pmin" type="number" min="0" placeholder="${t('from')}" value="${esc(p.pmin || '')}"><input name="pmax" type="number" min="0" placeholder="${t('to')}" value="${esc(p.pmax || '')}"></div>
+    <div id="spf"></div>
     <label>${t('city')}</label><input name="city" placeholder="${t('allIndia')}" value="${esc(p.city || '')}">
     <label>${t('sort')}</label><select name="sort"><option value="">${t('newest')}</option><option value="cheap" ${p.sort === 'cheap' ? 'selected' : ''}>${t('cheap')}</option><option value="exp" ${p.sort === 'exp' ? 'selected' : ''}>${t('exp')}</option></select>
     <button class="btn btn-primary btn-block" style="margin-top:16px">${t('apply')}</button>
@@ -196,11 +204,63 @@ async function viewCatalog(slug) {
     e.preventDefault();
     const f = new FormData(e.target); const np = new URLSearchParams();
     if (p.q) np.set('q', p.q);
-    for (const [k, v] of f) if (String(v).trim()) np.set(k, String(v).trim());
+    const multi = {};
+    for (const [k, v] of f) {
+      if (!String(v).trim()) continue;
+      if (k.startsWith('f_')) (multi[k] = multi[k] || []).push(String(v));
+      else np.set(k, String(v).trim());
+    }
+    for (const [k, v] of Object.entries(multi)) np.set(k, v.join('|'));
+    for (const k of [...np.keys()].filter((k) => /^r[01]_/.test(k))) {
+      const key = k.slice(3); const lo = np.get('r0_' + key) || ''; const hi = np.get('r1_' + key) || '';
+      np.delete('r0_' + key); np.delete('r1_' + key); if (lo || hi) np.set('r_' + key, lo + '-' + hi);
+    }
     go(`${slug ? '/c/' + slug : '/s'}?${np}`);
   };
   $('#rst').onclick = () => go(slug ? '/c/' + slug : '/s' + (p.q ? '?q=' + encodeURIComponent(p.q) : ''));
-  await renderList($('#res'), { catIds: cat ? descendants(cat.id) : undefined, q: p.q, city: p.city, pmin: p.pmin, pmax: p.pmax, sort: p.sort, title: true });
+  // Spec filters from the URL: f_brand=A|B, r_year=2015-2020.
+  const specs = {}; const ranges = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (k.startsWith('f_') && v) specs[k.slice(2)] = String(v).split('|').filter(Boolean);
+    if (k.startsWith('r_') && v) { const [lo, hi] = String(v).split('-'); ranges[k.slice(2)] = [lo ? Number(lo) : null, hi ? Number(hi) : null]; }
+  }
+  if (cat) renderSpecFilters(cat, specs, ranges);
+  await renderList($('#res'), { catIds: cat ? descendants(cat.id) : undefined, q: p.q, city: p.city, pmin: p.pmin, pmax: p.pmax, sort: p.sort, title: true, catId: cat ? cat.id : null, specs, ranges });
+}
+
+/* Category field filters (Avito-style): chips, brand → model, number ranges. */
+async function renderSpecFilters(cat, specs, ranges) {
+  const box = $('#spf'); if (!box) return;
+  const { data: fs } = await sb.from('category_fields').select('key,label,options,depends_on,option_map,filter_kind,input_type,sort_order').eq('category_id', cat.id).order('sort_order');
+  const rows = (fs || []).filter((f) => f.filter_kind !== 'none');
+  const html = rows.map((f) => {
+    if (f.filter_kind === 'range') {
+      const r = ranges[f.key] || [null, null];
+      return `<label>${esc(f.label)}</label><div class="row2"><input name="r0_${esc(f.key)}" type="number" min="0" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="number" min="0" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
+    }
+    let opts = f.options || [];
+    if (f.depends_on && f.option_map) {
+      const parents = specs[f.depends_on] || [];
+      if (!parents.length) return '';
+      opts = [...new Set(parents.flatMap((b) => f.option_map[b] || []))].filter((m) => m !== 'Other');
+    }
+    if (opts.length < 2 || opts.length > 60) return '';
+    const on = new Set(specs[f.key] || []);
+    return `<label>${esc(f.label)}</label><div class="spchips">${opts.map((o) => `<label class="chip${on.has(o) ? ' on' : ''}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''} hidden>${esc(o)}</label>`).join('')}</div>`;
+  }).join('');
+  box.innerHTML = html;
+  const parents = new Set(rows.map((f) => f.depends_on).filter(Boolean));
+  box.querySelectorAll('.spchips .chip').forEach((c) => c.addEventListener('change', () => {
+    const inp = c.querySelector('input'); c.classList.toggle('on', inp.checked);
+    const key = inp.name.slice(2);
+    if (!parents.has(key)) return;
+    // Brand changed → redraw so the model list follows the chosen brands.
+    const cur = {};
+    box.querySelectorAll('input[name^="f_"]:checked').forEach((i) => (cur[i.name.slice(2)] = cur[i.name.slice(2)] || []).push(i.value));
+    const rr = {};
+    rows.filter((f) => f.filter_kind === 'range').forEach((f) => { const a = box.querySelector(`[name="r0_${f.key}"]`)?.value; const b = box.querySelector(`[name="r1_${f.key}"]`)?.value; if (a || b) rr[f.key] = [a ? Number(a) : null, b ? Number(b) : null]; });
+    renderSpecFilters(cat, cur, rr);
+  }));
 }
 
 async function viewAd(id) {
@@ -458,13 +518,23 @@ async function viewPost() {
   $('#pf').cat.onchange = async (e) => {
     st.catId = e.target.value; const dyn = $('#dyn'); dyn.innerHTML = '';
     if (!st.catId) return;
-    const { data: fs } = await sb.from('category_fields').select('key,label,options,required,multi,input_type,sort_order').eq('category_id', st.catId).order('sort_order');
+    const { data: fs } = await sb.from('category_fields').select('key,label,options,required,multi,input_type,sort_order,depends_on,option_map').eq('category_id', st.catId).order('sort_order');
     dyn.innerHTML = (fs || []).map((f) => {
       const req = f.required ? ' *' : '';
+      // Brand → model: free text with suggestions for the chosen brand.
+      if (f.depends_on && f.option_map) return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" list="dl_${esc(f.key)}" autocomplete="off" ${f.required ? 'required' : ''}><datalist id="dl_${esc(f.key)}"></datalist></div>`;
       if (f.options && f.options.length && !f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${f.options.map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>`;
       if (f.options && f.options.length && f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><div class="chips" data-multi="${esc(f.key)}">${f.options.map((o) => `<label class="chip"><input type="checkbox" value="${esc(o)}" style="margin-right:6px">${esc(o)}</label>`).join('')}</div></div>`;
       return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" ${f.input_type === 'number' ? 'type="number"' : ''} ${f.required ? 'required' : ''}></div>`;
     }).join('');
+    for (const f of (fs || []).filter((x) => x.depends_on && x.option_map)) {
+      const parent = dyn.querySelector(`[data-spec="${f.depends_on}"]`);
+      const dl = dyn.querySelector(`#dl_${f.key}`);
+      if (!parent || !dl) continue;
+      const fill = () => { dl.innerHTML = (f.option_map[parent.value] || []).filter((m) => m !== 'Other').map((m) => `<option value="${esc(m)}">`).join(''); };
+      parent.addEventListener('change', () => { const inp = dyn.querySelector(`[data-spec="${f.key}"]`); if (inp) inp.value = ''; fill(); });
+      fill();
+    }
   };
   let tmr;
   $('#plIn').oninput = (e) => {

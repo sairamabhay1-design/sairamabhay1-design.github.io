@@ -133,3 +133,5 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cat{height:104px;padding:10px 10px 0;font-size:12px;border-radius:14px}.cat .ic{width:62px;height:62px;right:-3px;bottom:-4px}}
 @media(min-width:1100px){.cats{grid-template-columns:repeat(7,1fr)}}
 .cat.all{--tint:#1b6ef3;color:#fff}.cat.all .ic{display:grid;place-items:center;font-size:44px;filter:none;color:#fff;opacity:.9}
+
+.spchips{display:flex;flex-wrap:wrap;gap:6px}.filters .spchips .chip{display:inline-block;margin:0;font-weight:500;font-size:13px;padding:5px 11px;cursor:pointer}
