@@ -272,6 +272,7 @@ const BODY_SVG = (() => {
 const COLOR_HEX = { White: '#fff', Black: '#111', Silver: 'linear-gradient(135deg,#eef0f2,#b9bdc3)', Grey: '#8e9196', Gray: '#8e9196', Red: '#d93a3a', Blue: '#2f6fd6', Green: '#2f9e5a', Gold: 'linear-gradient(135deg,#f3d27a,#c9962e)', 'Rose gold': '#e6b7a9', Purple: '#7b4fc9', Yellow: '#f2c94c', Orange: '#f2994a', Brown: '#8b5e3c', Beige: '#e8dcc4', Maroon: '#7a1f2b', Pink: '#f28cb1', 'Natural wood': '#b98a5a', Multicolour: 'conic-gradient(#d93a3a,#f2c94c,#2f9e5a,#2f6fd6,#7b4fc9,#d93a3a)' };
 /* Category field filters (Avito-style): chips, brand → model, number ranges. */
 document.addEventListener('click', (e) => {
+  if (e.target.closest && !e.target.closest('.yr')) document.querySelectorAll('.yr-list').forEach((l) => (l.hidden = true));
   if (!e.target.closest || e.target.closest('.sp-box')) return;
   document.querySelectorAll('.sp-list').forEach((l) => (l.hidden = true));
 });
@@ -292,8 +293,9 @@ async function renderSpecFilters(cat, specs, ranges) {
     if (f.filter_kind === 'range') {
       const r = ranges[f.key] || [null, null];
       if (isYearKey(f.key)) {
-        const sel = (name, v, ph) => `<select name="${name}"><option value="">${ph}</option>${yearList().map((y) => `<option ${String(v) === String(y) ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
-        return `<div class="sp-h">${esc(f.label)}</div><div class="row2">${sel('r0_' + esc(f.key), r[0], t('from'))}${sel('r1_' + esc(f.key), r[1], t('to'))}</div>`;
+        // Type a year or pick from the list that drops down (newest first).
+        const yb = (name, v, ph) => `<div class="yr"><input name="${name}" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${ph}" value="${v ?? ''}"><div class="yr-list" hidden>${yearList().map((y) => `<button type="button" data-y="${y}">${y}</button>`).join('')}</div></div>`;
+        return `<div class="sp-h">${esc(f.label)}</div><div class="row2">${yb('r0_' + esc(f.key), r[0], t('from'))}${yb('r1_' + esc(f.key), r[1], t('to'))}</div>`;
       }
       return `<div class="sp-h">${esc(f.label)}</div><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
     }
@@ -336,6 +338,21 @@ async function renderSpecFilters(cat, specs, ranges) {
       `<button type="button" class="sp-more" data-n="${opts.length}">${t('showAll')} (${opts.length})</button></div>`;
   };
   const wire = (w) => {
+    w.querySelectorAll('.yr').forEach((y) => {
+      const inp = y.querySelector('input'); const list = y.querySelector('.yr-list');
+      const filter = () => {
+        const q = inp.value.replace(/\D/g, '');
+        if (inp.value !== q) inp.value = q;
+        list.querySelectorAll('button').forEach((bt) => (bt.style.display = !q || bt.dataset.y.startsWith(q) ? '' : 'none'));
+      };
+      const show = () => { document.querySelectorAll('.yr-list').forEach((l) => (l.hidden = l !== list)); filter(); };
+      inp.addEventListener('focus', show);
+      inp.addEventListener('click', show);
+      inp.addEventListener('input', () => { show(); if (inp.value.length === 4) list.hidden = true; });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); list.hidden = true; } });
+      // mousedown so the pick lands before the input loses focus
+      list.addEventListener('mousedown', (e) => { const bt = e.target.closest('button'); if (!bt) return; e.preventDefault(); inp.value = bt.dataset.y; list.hidden = true; });
+    });
     const b = w.querySelector('.sp-box');
     const sync = () => {
       const vals = [...w.querySelectorAll('input[name^="f_"]:checked')].map((x) => x.value);
@@ -652,7 +669,7 @@ async function viewPost() {
       if (f.depends_on && f.option_map) return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" list="dl_${esc(f.key)}" autocomplete="off" ${f.required ? 'required' : ''}><datalist id="dl_${esc(f.key)}"></datalist></div>`;
       if (f.options && f.options.length && !f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${sortOpts(f.key, f.options).map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>`;
       if (f.options && f.options.length && f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><div class="chips" data-multi="${esc(f.key)}">${f.options.map((o) => `<label class="chip"><input type="checkbox" value="${esc(o)}" style="margin-right:6px">${esc(o)}</label>`).join('')}</div></div>`;
-      if (f.input_type === 'number' && isYearKey(f.key)) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${yearList().map((y) => `<option>${y}</option>`).join('')}</select></div>`;
+      if (f.input_type === 'number' && isYearKey(f.key)) return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" type="text" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" list="dl_years" placeholder="${new Date().getFullYear()}" ${f.required ? 'required' : ''}><datalist id="dl_years">${yearList().map((y) => `<option value="${y}">`).join('')}</datalist></div>`;
       return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" ${f.input_type === 'number' ? 'type="text" inputmode="numeric" pattern="[0-9]*"' : ''} ${f.required ? 'required' : ''}></div>`;
     }).join('');
     for (const f of (fs || []).filter((x) => x.depends_on && x.option_map)) {
