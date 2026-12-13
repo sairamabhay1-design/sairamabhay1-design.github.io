@@ -228,6 +228,14 @@ async function viewCatalog(slug) {
   await renderList($('#res'), { catIds: cat ? descendants(cat.id) : undefined, q: p.q, city: p.city, pmin: p.pmin, pmax: p.pmax, sort: p.sort, title: true, catId: cat ? cat.id : null, specs, ranges });
 }
 
+const ALPHA_KEYS = new Set(['brand', 'model', 'series', 'rto_state', 'breed', 'platform']);
+function sortOpts(key, opts) {
+  if (!ALPHA_KEYS.has(key)) return opts;
+  const rest = opts.filter((o) => o !== 'Other').sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }));
+  return opts.includes('Other') ? [...rest, 'Other'] : rest;
+}
+const letterOf = (o) => { const c = String(o).trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+
 /* Category field filters (Avito-style): chips, brand → model, number ranges. */
 async function renderSpecFilters(cat, specs, ranges) {
   const box = $('#spf'); if (!box) return;
@@ -244,11 +252,37 @@ async function renderSpecFilters(cat, specs, ranges) {
       if (!parents.length) return '';
       opts = [...new Set(parents.flatMap((b) => f.option_map[b] || []))].filter((m) => m !== 'Other');
     }
-    if (opts.length < 2 || opts.length > 60) return '';
+    if (opts.length < 2 || opts.length > 80) return '';
     const on = new Set(specs[f.key] || []);
+    if (opts.length > 8) {
+      // Long lists: an A–Z column box with search, like Avito's brand list.
+      const sorted = sortOpts(f.key, opts); const alpha = ALPHA_KEYS.has(f.key);
+      let last = '';
+      const rows = sorted.map((o) => {
+        const L = letterOf(o); const head = alpha && o !== 'Other' && L !== last ? `<div class="sp-letter">${L}</div>` : ''; last = L;
+        return `${head}<label class="sp-row" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`;
+      }).join('');
+      return `<label>${esc(f.label)}${on.size ? ` <span class="muted small">(${on.size})</span>` : ''}</label><div class="sp-box"><input class="sp-search" type="search" placeholder="${t('find')}…"><div class="sp-list">${rows}</div></div>`;
+    }
     return `<label>${esc(f.label)}</label><div class="spchips">${opts.map((o) => `<label class="chip${on.has(o) ? ' on' : ''}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''} hidden>${esc(o)}</label>`).join('')}</div>`;
   }).join('');
   box.innerHTML = html;
+  box.querySelectorAll('.sp-box').forEach((b) => {
+    const inp = b.querySelector('.sp-search');
+    inp.addEventListener('input', () => {
+      const q = inp.value.trim().toLowerCase();
+      b.querySelectorAll('.sp-row').forEach((r) => (r.style.display = !q || r.dataset.t.includes(q) ? '' : 'none'));
+      b.querySelectorAll('.sp-letter').forEach((l) => (l.style.display = q ? 'none' : ''));
+    });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  });
+  box.querySelectorAll('.sp-row input').forEach((inp) => inp.addEventListener('change', () => {
+    const key = inp.name.slice(2);
+    if (!parents.has(key)) return;
+    const cur = {};
+    box.querySelectorAll('input[name^="f_"]:checked').forEach((i) => (cur[i.name.slice(2)] = cur[i.name.slice(2)] || []).push(i.value));
+    renderSpecFilters(cat, cur, {});
+  }));
   const parents = new Set(rows.map((f) => f.depends_on).filter(Boolean));
   box.querySelectorAll('.spchips .chip').forEach((c) => c.addEventListener('change', () => {
     const inp = c.querySelector('input'); c.classList.toggle('on', inp.checked);
@@ -523,7 +557,7 @@ async function viewPost() {
       const req = f.required ? ' *' : '';
       // Brand → model: free text with suggestions for the chosen brand.
       if (f.depends_on && f.option_map) return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" list="dl_${esc(f.key)}" autocomplete="off" ${f.required ? 'required' : ''}><datalist id="dl_${esc(f.key)}"></datalist></div>`;
-      if (f.options && f.options.length && !f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${f.options.map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>`;
+      if (f.options && f.options.length && !f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><select data-spec="${esc(f.key)}" ${f.required ? 'required' : ''}><option value="">${t('select')}</option>${sortOpts(f.key, f.options).map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>`;
       if (f.options && f.options.length && f.multi) return `<div class="field"><label>${esc(f.label)}${req}</label><div class="chips" data-multi="${esc(f.key)}">${f.options.map((o) => `<label class="chip"><input type="checkbox" value="${esc(o)}" style="margin-right:6px">${esc(o)}</label>`).join('')}</div></div>`;
       return `<div class="field"><label>${esc(f.label)}${req}</label><input data-spec="${esc(f.key)}" ${f.input_type === 'number' ? 'type="number"' : ''} ${f.required ? 'required' : ''}></div>`;
     }).join('');
@@ -531,7 +565,7 @@ async function viewPost() {
       const parent = dyn.querySelector(`[data-spec="${f.depends_on}"]`);
       const dl = dyn.querySelector(`#dl_${f.key}`);
       if (!parent || !dl) continue;
-      const fill = () => { dl.innerHTML = (f.option_map[parent.value] || []).filter((m) => m !== 'Other').map((m) => `<option value="${esc(m)}">`).join(''); };
+      const fill = () => { dl.innerHTML = sortOpts('model', (f.option_map[parent.value] || []).filter((m) => m !== 'Other')).map((m) => `<option value="${esc(m)}">`).join(''); };
       parent.addEventListener('change', () => { const inp = dyn.querySelector(`[data-spec="${f.key}"]`); if (inp) inp.value = ''; fill(); });
       fill();
     }
