@@ -214,3 +214,4 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .cats .cat .lbl{max-width:72%;word-break:normal;hyphens:auto}
 .cats .cat .ic{width:92px;height:92px;right:-12px;bottom:-18px}
 @media (max-width:640px){.cats .cat .lbl{max-width:100%}.cats .cat .ic{width:66px;height:66px;right:-8px;bottom:-12px}}
+.cats .cat .lbl{-webkit-line-clamp:3;font-size:14px;line-height:1.2}
