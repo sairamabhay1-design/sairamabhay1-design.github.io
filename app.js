@@ -294,8 +294,9 @@ async function renderSpecFilters(cat, specs, ranges) {
       const r = ranges[f.key] || [null, null];
       if (isYearKey(f.key)) {
         // Type a year or pick from the list that drops down (newest first).
-        const yb = (name, v, ph) => `<div class="yr"><input name="${name}" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${ph}" value="${v ?? ''}"><div class="yr-list" hidden>${yearList().map((y) => `<button type="button" data-y="${y}">${y}</button>`).join('')}</div></div>`;
-        return `<div class="sp-h">${esc(f.label)}</div><div class="row2">${yb('r0_' + esc(f.key), r[0], t('from'))}${yb('r1_' + esc(f.key), r[1], t('to'))}</div>`;
+        // "From" lists oldest first, "To" lists newest first.
+        const yb = (name, v, ph, old) => `<div class="yr"><input name="${name}" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${ph}" value="${v ?? ''}"><div class="yr-list" hidden>${(old ? yearList().reverse() : yearList()).map((y) => `<button type="button" data-y="${y}">${y}</button>`).join('')}</div></div>`;
+        return `<div class="sp-h">${esc(f.label)}</div><div class="row2">${yb('r0_' + esc(f.key), r[0], t('from'), true)}${yb('r1_' + esc(f.key), r[1], t('to'), false)}</div>`;
       }
       return `<div class="sp-h">${esc(f.label)}</div><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
     }
