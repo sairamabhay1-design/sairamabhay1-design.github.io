@@ -163,8 +163,10 @@ async function viewHome() {
 async function renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, title, catId, specs, ranges } = {}, offset = 0, append = false) {
   let query = baseQuery();
   // Category field filters (brand/model/size… and ranges) go through feed_search.
-  if (catId && ((specs && Object.keys(specs).length) || (ranges && Object.keys(ranges).length))) {
-    const { data: hits, error: e1 } = await sb.rpc('feed_search', { p_cat: catId, p_specs: specs || {}, p_ranges: ranges || {}, p_sort: 'date', p_limit: 500, p_offset: 0 });
+  const smart = (q && clean(q)) || (catId && ((specs && Object.keys(specs).length) || (ranges && Object.keys(ranges).length)));
+  if (smart) {
+    // Same search as the app: brand/model details, spelling mistakes (hundai → Hyundai), Hindi words.
+    const { data: hits, error: e1 } = await sb.rpc('feed_search', { p_cat: catId || null, p_q: (q && clean(q)) || null, p_specs: specs || {}, p_ranges: ranges || {}, p_sort: 'date', p_limit: 500, p_offset: 0 });
     if (e1) { el.innerHTML = `<div class="empty">⚠️ ${esc(e1.message)}</div>`; return; }
     const ids = (hits || []).map((h) => h.id);
     query = query.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
@@ -174,7 +176,7 @@ async function renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, tit
   if (city) query = query.ilike('city', `%${clean(city)}%`);
   if (pmin) query = query.gte('price', Number(pmin));
   if (pmax) query = query.lte('price', Number(pmax));
-  if (q) { const s = clean(q); if (s) query = query.or(`title.ilike.%${s}%,description.ilike.%${s}%`); }
+  // text search handled by feed_search above
   query = sortQuery(query, sort).range(offset, offset + PAGE - 1);
   const { data, count, error } = await query;
   if (error) { el.innerHTML = `<div class="empty">⚠️ ${esc(error.message)}</div>`; return; }
