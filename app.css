@@ -194,3 +194,4 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .seg input{position:absolute;opacity:0;width:0;height:0}
 .seg span{display:block;background:#f2f1f0;border-radius:12px;height:40px;line-height:40px;padding:0 15px;font-size:15px;font-weight:500;color:#000;white-space:nowrap}
 .seg input:checked+span{background:#000;color:#fff}
+.filters .bt-grid label.bt.bt-x{display:none}.filters .bt-grid.open label.bt.bt-x{display:flex}
