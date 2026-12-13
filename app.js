@@ -21,9 +21,9 @@ const T = {
 let lang = localStorage.getItem('soko-lang') || 'en';
 // Filter-panel words (Avito-style lists).
 Object.entries({
-  en: { any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse', showMore: 'Show more' },
-  hi: { any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें', showMore: 'और दिखाएँ' },
-  hinglish: { any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo', showMore: 'Aur dikhao' },
+  en: { any: 'Any', pickFirst: 'choose first', typeName: 'Type a name', popular: 'Popular', showAll: 'Show all', collapse: 'Collapse', showMore: 'Show more', allLink: 'All', moreLink: 'More' },
+  hi: { any: 'कोई भी', pickFirst: 'पहले चुनें', typeName: 'नाम लिखें', popular: 'लोकप्रिय', showAll: 'सभी दिखाएँ', collapse: 'छोटा करें', showMore: 'और दिखाएँ', allLink: 'सभी', moreLink: 'और' },
+  hinglish: { any: 'Koi bhi', pickFirst: 'pehle chuno', typeName: 'Naam likho', popular: 'Popular', showAll: 'Sab dikhao', collapse: 'Band karo', showMore: 'Aur dikhao', allLink: 'Sab', moreLink: 'Aur' },
   ta: { any: 'ஏதேனும்', pickFirst: 'முதலில் தேர்வு செய்யவும்', typeName: 'பெயரை உள்ளிடவும்', popular: 'பிரபலமானவை', showAll: 'அனைத்தும் காட்டு', collapse: 'சுருக்கு' },
   te: { any: 'ఏదైనా', pickFirst: 'ముందు ఎంచుకోండి', typeName: 'పేరు టైప్ చేయండి', popular: 'ప్రసిద్ధమైనవి', showAll: 'అన్నీ చూపించు', collapse: 'మూసివేయి' },
   bn: { any: 'যেকোনো', pickFirst: 'আগে বেছে নিন', typeName: 'নাম লিখুন', popular: 'জনপ্রিয়', showAll: 'সব দেখান', collapse: 'গুটিয়ে নিন' },
@@ -191,10 +191,47 @@ async function renderList(el, { catIds, q, city, pmin, pmax, sort, sellerId, tit
   }
 }
 
+
+/* ---------------- category hub (Avito "Транспорт" style) ---------------- */
+const SUB_IMG = { cars: 'vehicles', 'vintage-cars': 'vehicles', bicycles: 'bicycles', cycles: 'bicycles', 'bikes-cycles': 'bicycles', 'mountain-bikes': 'bicycles', 'kids-cycles': 'bicycles', 'electric-cycles': 'bicycles', tractors: 'agriculture', 'tractors-implements': 'agriculture', 'mobile-phones': 'mobiles', tablets: 'mobiles', appliances: 'appliances', 'appliances-group': 'appliances', 'washing-machine': 'appliances', refrigerator: 'appliances', 'fridge-ac-washing': 'appliances', tvs: 'electronics', 'tv-video': 'electronics', 'tv-audio-video': 'electronics', laptops: 'electronics', 'computers-laptops': 'electronics', monitors: 'electronics', footwear: 'shoes', furniture: 'furniture-home', 'home-furniture': 'furniture-home', 'sofa-dining': 'furniture-home', 'men-fashion': 'fashion', mens: 'fashion', 'women-fashion': 'fashion', womens: 'fashion', 'for-sale-flats': 'property', 'for-rent-flats': 'property', 'property-sale': 'property', 'property-rent': 'property', 'houses-villas-sale': 'property', 'houses-villas-rent': 'property', dogs: 'pets-animals', cats: 'pets-animals', pets: 'pets-animals' };
+const HUB_BRANDS = { vehicles: ['cars', 'Popular cars'], mobiles: ['mobile-phones', 'Popular phones'], electronics: ['laptops', 'Popular laptop brands'] };
+async function viewHub(cat) {
+  document.title = `${catName(cat)} — Byzlo`;
+  const kids = children(cat.id);
+  app.innerHTML = `<div class="crumbs"><a href="#/">${t('home')}</a> › ${esc(catName(cat))}</div><h1 class="hub-h">${esc(catName(cat))} <span id="hubTotal"></span></h1><div id="hub">${skelGrid(6)}</div>`;
+  const { data: cnt } = await sb.rpc('category_tree_counts', { p_root: cat.id });
+  const N = Object.fromEntries((cnt || []).map((r) => [r.category_id, Number(r.n)]));
+  $('#hubTotal').textContent = (N[cat.id] || 0).toLocaleString('en-IN');
+  const num = (id) => (N[id] ? `<span class="hub-n">${N[id].toLocaleString('en-IN')}</span>` : '');
+  const tiles = kids.map((k) => { const img = SUB_IMG[k.slug] || (k.slug === cat.slug ? cat.slug : null); return `<a class="cat hub-t" href="#/c/${k.slug}"><span class="lbl">${esc(catName(k))}</span>${N[k.id] ? `<small>${N[k.id].toLocaleString('en-IN')}</small>` : ''}${img ? `<span class="ic"><img src="/img/cat/${img}.webp" alt="" loading="lazy" width="120" height="120"></span>` : ''}</a>`; }).join('');
+  // Popular brands block (Avito: "Популярные легковые автомобили")
+  let brands = '';
+  const hb = HUB_BRANDS[cat.slug];
+  if (hb && catBySlug[hb[0]]) {
+    const leaf = catBySlug[hb[0]];
+    const [{ data: f }, { data: bc }] = await Promise.all([
+      sb.from('category_fields').select('options').eq('category_id', leaf.id).eq('key', 'brand').maybeSingle(),
+      sb.rpc('category_brand_counts', { p_cat: leaf.id }),
+    ]);
+    const C = Object.fromEntries((bc || []).map((r) => [r.brand, Number(r.n)]));
+    const list = ((f && f.options) || []).filter((b) => b !== 'Other').sort((a, b) => (C[b] || 0) - (C[a] || 0) || a.localeCompare(b));
+    if (list.length) brands = `<section class="hub-brands"><h2>${esc(hb[1])} <a href="#/c/${leaf.slug}">${t('allLink')}</a></h2><div class="hub-cols">${list.map((b) => `<a href="#/c/${leaf.slug}?f_brand=${encodeURIComponent(b)}">${esc(b)}${C[b] ? ` <span class="hub-n">${C[b].toLocaleString('en-IN')}</span>` : ''}</a>`).join('')}</div></section>`;
+  }
+  // Sections for sub-categories that have their own children
+  const sections = kids.filter((k) => children(k.id).length).map((k) => {
+    const g = children(k.id); const more = g.length > 8;
+    return `<section class="hub-sec"><h3><a href="#/c/${k.slug}">${esc(catName(k))}</a> ${num(k.id)}</h3><div class="hub-links">${g.slice(0, 8).map((x) => `<a href="#/c/${x.slug}">${esc(catName(x))} ${num(x.id)}</a>`).join('')}${more ? `<a class="hub-more" href="#/c/${k.slug}">${t('moreLink')} ›</a>` : ''}</div></section>`;
+  }).join('');
+  $('#hub').innerHTML = `<div class="cats hub-tiles">${tiles}</div>${brands}${sections ? `<div class="hub-grid">${sections}</div>` : ''}<h2 class="hub-fresh">${t('fresh')} · ${esc(catName(cat))} <a href="#/c/${cat.slug}?all=1">${t('allLink')}</a></h2><div id="hubFeed">${skelGrid(4)}</div>`;
+  await renderList($('#hubFeed'), { catIds: descendants(cat.id) });
+}
+
 async function viewCatalog(slug) {
   const p = qs();
   const cat = slug ? catBySlug[slug] : null;
   if (slug && !cat) { app.innerHTML = `<div class="empty"><h3>${t('noAds')}</h3></div>`; return; }
+  // Top-level category with no filters → Avito-style hub page.
+  if (cat && !cat.parent_id && !Object.keys(p).length) return viewHub(cat);
   $('#q').value = p.q || ''; if (p.city !== undefined) $('#cityIn').value = p.city;
   const crumbs = cat ? chain(cat.id) : [];
   const subs = cat ? children(cat.id) : roots();
@@ -223,13 +260,14 @@ async function viewCatalog(slug) {
       else np.set(k, String(v).trim());
     }
     for (const [k, v] of Object.entries(multi)) np.set(k, v.join('|'));
+    if (cat && !cat.parent_id && ![...np.keys()].length) np.set('all', '1');
     for (const k of [...np.keys()].filter((k) => /^r[01]_/.test(k))) {
       const key = k.slice(3); const lo = np.get('r0_' + key) || ''; const hi = np.get('r1_' + key) || '';
       np.delete('r0_' + key); np.delete('r1_' + key); if (lo || hi) np.set('r_' + key, lo + '-' + hi);
     }
     go(`${slug ? '/c/' + slug : '/s'}?${np}`);
   };
-  $('#rst').onclick = () => go(slug ? '/c/' + slug : '/s' + (p.q ? '?q=' + encodeURIComponent(p.q) : ''));
+  $('#rst').onclick = () => go(slug ? '/c/' + slug + (cat && !cat.parent_id ? '?all=1' : '') : '/s' + (p.q ? '?q=' + encodeURIComponent(p.q) : ''));
   // Spec filters from the URL: f_brand=A|B, r_year=2015-2020.
   const specs = {}; const ranges = {};
   for (const [k, v] of Object.entries(p)) {

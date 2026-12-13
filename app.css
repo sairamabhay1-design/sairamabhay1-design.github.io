@@ -215,3 +215,20 @@ h1{font-size:28px;margin:18px 0 6px;letter-spacing:-.3px}h2{font-size:22px;margi
 .cats .cat .ic{width:92px;height:92px;right:-12px;bottom:-18px}
 @media (max-width:640px){.cats .cat .lbl{max-width:100%}.cats .cat .ic{width:66px;height:66px;right:-8px;bottom:-12px}}
 .cats .cat .lbl{-webkit-line-clamp:3;font-size:14px;line-height:1.2}
+
+/* ---- category hub ---- */
+.hub-h{font-size:32px;margin:6px 0 16px}.hub-h span{color:#a3a3a3;font-weight:700}
+.hub-tiles .cat small{position:relative;z-index:1;display:block;margin-top:2px;color:#8f8f8f;font-weight:500;font-size:13px}
+.hub-brands{margin:30px 0 10px}.hub-brands h2,.hub-fresh{font-size:24px;margin:0 0 14px}
+.hub-brands h2 a,.hub-fresh a{color:#0099f7;margin-left:10px}
+.hub-cols{columns:4 170px;column-gap:20px}
+.hub-cols a{display:block;color:#000;font-size:15px;line-height:1.9;break-inside:avoid}
+.hub-cols a:hover,.hub-links a:hover{color:#e53935;text-decoration:none}
+.hub-n{color:#a3a3a3;font-weight:400}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:26px 30px;margin:34px 0}
+.hub-sec h3{font-size:20px;margin:0 0 10px}.hub-sec h3 a{color:#000}
+.hub-links{columns:2 120px;column-gap:16px}
+.hub-links a{display:block;color:#000;font-size:15px;line-height:1.75;break-inside:avoid}
+.hub-links .hub-more{font-weight:600}
+.hub-fresh{margin-top:34px}
+@media(max-width:640px){.hub-h{font-size:24px}.hub-cols{columns:2}.hub-brands h2,.hub-fresh{font-size:19px}}
