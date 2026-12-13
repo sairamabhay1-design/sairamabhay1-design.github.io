@@ -257,8 +257,10 @@ async function renderSpecFilters(cat, specs, ranges) {
     if (opts.length > 8) {
       // Long lists: an A–Z column box with search, like Avito's brand list.
       const sorted = sortOpts(f.key, opts); const alpha = ALPHA_KEYS.has(f.key);
+      const picked = sorted.filter((o) => on.has(o));
       let last = '';
-      const rows = sorted.map((o) => {
+      const pickRows = picked.map((o) => `<label class="sp-row sp-picked" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" checked><span>${esc(o)}</span></label>`).join('');
+      const rows = pickRows + sorted.filter((o) => !on.has(o)).map((o) => {
         const L = letterOf(o); const head = alpha && o !== 'Other' && L !== last ? `<div class="sp-letter">${L}</div>` : ''; last = L;
         return `${head}<label class="sp-row" data-t="${esc(o.toLowerCase())}"><input type="checkbox" name="f_${esc(f.key)}" value="${esc(o)}" ${on.has(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`;
       }).join('');
