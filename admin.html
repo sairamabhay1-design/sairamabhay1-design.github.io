@@ -29,7 +29,23 @@ td img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#eef
 .err{color:var(--red);font-size:13px;min-height:18px}.empty{padding:30px;text-align:center;color:var(--muted)}
 .bn{display:grid;grid-template-columns:120px 1fr auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}.bn img{width:120px;height:64px;object-fit:cover;border-radius:10px;background:#eef1f6}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form .full{grid-column:1/-1}
-@media(max-width:900px){.side{position:static;width:auto;flex-direction:row;overflow:auto}.side .foot,.brand span{display:none}main{margin:0;padding:16px}.grid2{grid-template-columns:1fr}td:nth-child(6),th:nth-child(6),td:nth-child(7),th:nth-child(7){display:none}}
+.grp{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;padding:14px 12px 4px}
+.side{overflow-y:auto}
+.tip{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:10px 14px;margin:-8px 0 16px;font-size:13.5px}
+.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:22px}
+.td{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--text)}
+.td .n{font-size:34px;font-weight:800;line-height:1}.td .t{font-weight:600}.td .go{margin-top:6px;font-weight:700;color:var(--blue)}
+.td.hot{border-color:#f59e0b;background:#fffbeb}.td.hot .n{color:#b45309}.td:hover{box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.td.done .n{color:var(--green)}.td.done .go{color:var(--muted);font-weight:500}
+.allok{background:#dcfce7;color:#166534;border-radius:14px;padding:14px 18px;font-weight:600;margin-bottom:18px}
+h2.sec{font-size:15px;margin:6px 0 10px;color:var(--muted);font-weight:700}
+.mq{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.mc{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.mc .ph{width:100%;height:190px;object-fit:cover;background:#eef1f6;display:block}.mc .bd{padding:12px 14px;flex:1}.mc .pr{font-size:18px;font-weight:800}
+.mc .ac{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 10px}.mc .ac .btn{padding:11px;font-size:14px;border-radius:10px}
+.btn.G{background:var(--green);border-color:var(--green);color:#fff}.btn.R{background:#fff;border-color:var(--red);color:var(--red)}.btn.G:hover{background:#15803d}.btn.R:hover{background:#fff1f2}
+.mc .more{margin:0 14px 14px;text-align:center}
+@media(max-width:900px){.grp{display:none}.nav{white-space:nowrap;width:auto}.side{position:static;width:auto;flex-direction:row;overflow:auto}.side .foot,.brand span{display:none}main{margin:0;padding:16px}.grid2{grid-template-columns:1fr}td:nth-child(6),th:nth-child(6),td:nth-child(7),th:nth-child(7){display:none}}
 </style></head><body>
 <div id="root"></div>
 <script type="module">
@@ -41,6 +57,21 @@ const inr=(n)=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN');
 const ago=(d)=>{const s=(Date.now()-new Date(d))/1000;return s<3600?Math.max(1,s/60|0)+'m':s<86400?(s/3600|0)+'h':(s/86400|0)+'d'};
 let view='dash', stats=null, ROLE=null;
 const NAV={owner:['dash','biz','prices','push','activity','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
+const GROUPS=[['Daily work',[['dash','🏠','Home'],['pending','⏳','Approve ads'],['reports','🚩','Reports'],['support','🎧','Support'],['verify','✅','KYC / Verified']]],['Ads & users',[['listings','📦','All ads'],['users','👥','Users']]],['Money',[['biz','💰','Business'],['prices','🏷️','Prices'],['banners','🖼️','Banner ads']]],['Tools',[['push','📣','Send notification'],['activity','🕵️','Staff activity'],['team','🔐','Team & access']]]];
+const HELP={pending:'Naye ads yahan aate hain. Photo aur title dekho. Sahi hai to <b>Approve</b> (ad live ho jaayega), nakli ya galat hai to <b>Hide</b>.',
+ reports:'Users ne in ads ki shikayat ki hai. Ad galat hai to <b>Hide ad</b>, shikayat galat hai to <b>Dismiss</b>.',
+ support:'Users ke sawaal. <b>Open</b> dabao, jawab likho ya ready-made jawab chuno. Jawab user ko app ke Help mein dikhta hai.',
+ verify:'Seller Verified badge maang rahe hain. Document aur selfie kholo, naam profile se milao, phir <b>Approve</b> ya <b>Reject</b>.',
+ listings:'Byzlo ke saare ads. Upar search karo ya filter chuno. Kisi bhi ad ko <b>Hide</b> kar sakte ho.',
+ users:'Saare users. Naam, email ya phone se dhundho.',
+ biz:'Kamaai aur demand ke numbers. Sirf Owner ko dikhta hai.',
+ prices:'Yahan paid services ke daam badlo. Number badal kar us line ka <b>Save</b> dabao. Naya daam turant lagu hota hai.',
+ banners:'App ke home par dikhne wale company ads. Neeche form bharo aur <b>Add banner</b> dabao.',
+ push:'Users ke phone par message bhejo. Pehle <b>Count recipients</b> se dekho kitne logon ko jaayega. Kam bhejo, warna log notification band kar dete hain.',
+ activity:'Team ke kis member ne kya badla, uska record.',
+ team:'Naye staff ko yahan jodo. Unhe sirf wahi dikhega jo unke role mein hai.'};
+const TIP=(k)=>HELP[k]?`<div class="tip">💡 ${HELP[k]}</div>`:'';
+function go(v){view=v;history.replaceState(null,'','#'+v);render()}
 const ROLE_NAME={owner:'Owner',support:'Support team',moderator:'Moderator'};
 
 async function boot(){
@@ -63,9 +94,10 @@ function loginView(){
 }
 function shell(email){
   root.innerHTML=`<aside class="side"><div class="brand"><i>B</i><span>Byzlo Admin</span></div>
-  ${[['dash','📊','Dashboard'],['biz','💰','Business'],['prices','🏷️','Prices'],['push','📣','Push'],['activity','🕵️','Activity'],['listings','📦','Listings'],['pending','⏳','Moderation'],['reports','🚩','Reports'],['support','🎧','Support'],['users','👥','Users'],['verify','✅','Verification'],['banners','🖼️','Banner ads'],['team','🔐','Team & access']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join('')}
+  ${GROUPS.map(([g,items])=>{const it=items.filter(([k])=>NAV[ROLE].includes(k));return it.length?`<div class="grp">${g}</div>`+it.map(([k,ic,l])=>`<button class="nav" data-v="${k}">${ic} ${l}<b id="bd-${k}" hidden></b></button>`).join(''):''}).join('')}
   <div class="foot"><span class="badge b-pro">${ROLE_NAME[ROLE]}</span><br>${esc(email)}<br><a href="#" id="lo">Log out</a> · <a href="/" target="_blank">Site</a></div></aside><main id="m"></main>`;
-  document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+  document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
+  const h=location.hash.slice(1); if(h&&NAV[ROLE].includes(h)) view=h;
   $('#lo').onclick=async(e)=>{e.preventDefault();await sb.auth.signOut();boot()};
   render();
 }
@@ -74,28 +106,37 @@ async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(e
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
-  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,activity,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); }catch(e){ m.innerHTML=`<div class="empty">Error: ${esc(e.message)}</div>`; }
+  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,activity,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); if(!m.querySelector('.tip')){const sb1=m.querySelector('.sub'); if(sb1&&HELP[view]) sb1.insertAdjacentHTML('afterend',TIP(view));} }catch(e){ m.innerHTML=`<div class="empty">Kuch gadbad hui: ${esc(e.message)}<br><br><button class="btn p" onclick="location.reload()">Dobara try karo</button></div>`; }
 }
 async function dash(m){
   const s=await loadStats(); const max=Math.max(1,...s.daily.map(d=>d.n));
   const k=(l,v,d='')=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-  m.innerHTML=`<h1>Dashboard</h1><p class="sub">Live numbers from the Byzlo database.</p>
-  <div class="kpis">${k('Users',s.users,'+'+s.users_7d+' this week')}${k('Live ads',s.active,'+'+s.listings_7d+' this week')}${k('Pending review',s.pending)}${k('Open reports',s.reports_open)}${k('Paid promotions',s.promos_active)}${k('Ad views',s.views)}${k('Banner ads live',s.banners_active)}</div>
+  const T=[['pending',s.pending,'ads waiting for approval','Approve ads'],['reports',s.reports_open,'reports to check','Check reports'],['support',s.tickets_open,'support messages to answer','Answer'],['verify',s.verif_pending,'KYC requests waiting','Check KYC']].filter(([k])=>NAV[ROLE].includes(k)).map(([k,n,t,g])=>[k,+n||0,t,g]);
+  const left=T.reduce((x,t)=>x+t[1],0); const hr=new Date().getHours();
+  m.innerHTML=`<h1>${hr<12?'Good morning':hr<17?'Good afternoon':'Good evening'} 👋</h1><p class="sub">${left?`Aaj <b>${left}</b> kaam baaki hai. Peele dabbe par click karo.`:'Yahan dikhega ki aaj kya karna hai.'}</p>
+  ${left?'':'<div class="allok">🎉 Sab kaam ho gaya. Abhi kuch pending nahi hai.</div>'}
+  <div class="todo">${T.map(([k,n,t,g])=>`<button class="td ${n?'hot':'done'}" data-go="${k}"><span class="n">${n||'✓'}</span><span class="t">${n?t:'No '+t}</span><span class="go">${n?g+' →':'Open'}</span></button>`).join('')}</div>
+  <h2 class="sec">Byzlo abhi kaisa chal raha hai</h2>
+  <div class="kpis">${k('Users',s.users,'+'+s.users_7d+' this week')}${k('Live ads',s.active,'+'+s.listings_7d+' this week')}${k('Paid promotions',s.promos_active)}${k('Ad views',s.views)}${k('Banner ads live',s.banners_active)}</div>
   <div class="grid2"><div class="card"><h3>New ads · last 14 days</h3><div class="bars">${s.daily.map(d=>`<div><small>${d.n||''}</small><span style="height:${d.n/max*120}px"></span>${d.d.split(' ')[0]}</div>`).join('')}</div></div>
   <div class="card"><h3>Top categories</h3>${s.by_category.map(c=>`<div class="hl"><span>${esc(c.name)}</span><em>${c.n}</em></div>`).join('')||'<div class="empty">—</div>'}</div>
   <div class="card"><h3>Top cities</h3>${s.by_city.map(c=>`<div class="hl"><span>${esc(c.city)}</span><em>${c.n}</em></div>`).join('')||'<div class="empty">—</div>'}</div></div>`;
+  m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 const rs=(r)=>({approved:'<span class="badge b-ok">Approved</span>',auto_approved:'<span class="badge b-ok">Live</span>',pending_review:'<span class="badge b-pend">Pending</span>',rejected:'<span class="badge b-bad">Hidden</span>'}[r]||esc(r));
 async function listings(filter,q=''){
   if(!stats) loadStats().catch(()=>{});
   const m=$('#m'); const {data,error}=await sb.rpc('admin_listings',{p_q:q||null,p_filter:filter,p_limit:100}); if(error) throw error;
-  const title=filter==='pending'?'Moderation queue':'Listings';
-  m.innerHTML=`<h1>${title}</h1><p class="sub">${filter==='pending'?'Ads held for review. Approve to publish, hide to reject.':'Search, review and hide any ad.'}</p>
+  const title=filter==='pending'?'Approve ads':'All ads'; const Q=view==='pending';
+  m.innerHTML=`<h1>${title}</h1><p class="sub">${filter==='pending'?'Ads held for review. Approve to publish, hide to reject.':'Search, review and hide any ad.'}</p>${TIP(Q?'pending':'listings')}
   <div class="tools"><input id="q" placeholder="Search title, city, seller" value="${esc(q)}" style="flex:1;min-width:220px">${filter==='pending'?'':['all','pending','reported','promoted','rejected'].map(f=>`<button class="chip ${f===filter?'on':''}" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
-  ${data.length?`<table><tr><th></th><th>Ad</th><th>Price</th><th>Status</th><th>Seller</th><th>City</th><th>Views</th><th></th></tr>${data.map(l=>`<tr><td>${l.photo_url?`<img src="${esc(l.photo_url)}" loading="lazy">`:'<img>'}</td>
+  ${Q?(data.length?`<div class="mq">${data.map(l=>`<div class="mc">${l.photo_url?`<img class="ph" src="${esc(l.photo_url)}" loading="lazy">`:'<div class="ph" style="display:grid;place-items:center;color:var(--muted)">No photo</div>'}
+  <div class="bd"><div class="pr">${inr(l.price)}</div><b>${esc(l.title)}</b><br><small style="color:var(--muted)">${esc(l.seller_name||'—')} · ${esc(l.city||'—')} · ${ago(l.created_at)} ago ${l.reports?'<span class="badge b-bad">🚩 '+l.reports+'</span>':''}</small></div>
+  <div class="ac"><button class="btn G" data-a="approved" data-id="${l.id}">✓ Approve</button><button class="btn R" data-a="rejected" data-id="${l.id}">✕ Hide</button></div>
+  <button class="btn more" data-insp="${l.id}">Docs / Inspect</button></div>`).join('')}</div>`:'<div class="allok">🎉 Koi ad approval ke liye baaki nahi hai.</div>'):(data.length?`<table><tr><th></th><th>Ad</th><th>Price</th><th>Status</th><th>Seller</th><th>City</th><th>Views</th><th></th></tr>${data.map(l=>`<tr><td>${l.photo_url?`<img src="${esc(l.photo_url)}" loading="lazy">`:'<img>'}</td>
   <td><b>${esc(l.title)}</b><br><small style="color:var(--muted)">${ago(l.created_at)} ago ${l.promote_tier!=='free'?'<span class="badge b-pro">'+esc(l.promote_tier)+'</span>':''} ${l.reports?'<span class="badge b-bad">🚩 '+l.reports+'</span>':''} ${l.status==='sold'?'<span class="badge">Sold</span>':''}</small></td>
   <td>${inr(l.price)}</td><td>${rs(l.review_status)}</td><td>${esc(l.seller_name||'—')}</td><td>${esc(l.city||'—')}</td><td>${l.views??0}</td>
-  <td style="white-space:nowrap">${l.review_status!=='approved'&&l.review_status!=='auto_approved'?`<button class="btn g" data-a="approved" data-id="${l.id}">Approve</button> `:''}${l.review_status!=='rejected'?`<button class="btn r" data-a="rejected" data-id="${l.id}">Hide</button>`:''} <button class="btn" data-insp="${l.id}">Docs / Inspect</button></td></tr>`).join('')}</table>`:'<div class="empty">Nothing here 🎉</div>'}`;
+  <td style="white-space:nowrap">${l.review_status!=='approved'&&l.review_status!=='auto_approved'?`<button class="btn g" data-a="approved" data-id="${l.id}">Approve</button> `:''}${l.review_status!=='rejected'?`<button class="btn r" data-a="rejected" data-id="${l.id}">Hide</button>`:''} <button class="btn" data-insp="${l.id}">Docs / Inspect</button></td></tr>`).join('')}</table>`:'<div class="empty">Nothing here 🎉</div>')}`;
   let t; $('#q').oninput=(e)=>{clearTimeout(t);t=setTimeout(()=>listings(filter,e.target.value),300)};
   m.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>listings(b.dataset.f,$('#q').value));
   m.querySelectorAll('[data-insp]').forEach(b=>b.onclick=async()=>{
@@ -120,7 +161,7 @@ async function reports(m){
 }
 async function users(m,q=''){
   const {data,error}=await sb.rpc('admin_users',{p_q:q||null}); if(error) throw error;
-  m.innerHTML=`<h1>Users</h1><p class="sub">${data.length} shown</p><div class="tools"><input id="q" placeholder="Search name, email, phone" value="${esc(q)}" style="flex:1"></div>
+  m.innerHTML=`<h1>Users</h1><p class="sub">${data.length} shown</p>${TIP('users')}<div class="tools"><input id="q" placeholder="Search name, email, phone" value="${esc(q)}" style="flex:1"></div>
   <table><tr><th>Name</th><th>Email</th><th>City</th><th>Ads</th><th>Joined</th><th>Tags</th></tr>${data.map(u=>`<tr><td><b>${esc(u.full_name||'—')}</b></td><td>${esc(u.email||'—')}</td><td>${esc(u.city||'—')}</td><td>${u.listings}</td><td>${ago(u.created_at)} ago</td><td>${u.is_admin?'<span class="badge b-pro">Admin</span> ':''}${u.is_verified?'<span class="badge b-ok">Verified</span>':''}</td></tr>`).join('')}</table>`;
   let t; $('#q').oninput=(e)=>{clearTimeout(t);t=setTimeout(()=>users(m,e.target.value),300)};
 }
@@ -171,7 +212,7 @@ async function banners(m){
       sort:+$('#b_sort').value||0,category_slug:$('#b_cat').value||null,city:pick?pick.name:null,lat:pick?pick.lat:null,lng:pick?pick.lng:null,radius_km:+$('#b_r').value||40};
     const {error}=await sb.from('home_banners').insert(row); if(error) return er.textContent=error.message; render();};
   m.querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').update({active:b.dataset.on!=='true'}).eq('id',b.dataset.tog);render()});
-  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await sb.from('home_banners').delete().eq('id',b.dataset.del);render()});
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Ye banner hamesha ke liye delete karna hai?')) return; await sb.from('home_banners').delete().eq('id',b.dataset.del);render()});
 }
 async function prices(m){
   const [{data:p,error},{data:log},{data:plans},{data:sl}]=await Promise.all([sb.from('vas_prices').select('*').order('amount_paise'),sb.from('vas_price_log').select('*').order('changed_at',{ascending:false}).limit(20),sb.from('plans').select('*').order('sort'),sb.from('subscriptions').select('status,price_paid,ends_at').in('status',['active','expired'])]); if(error) throw error;
@@ -345,7 +386,7 @@ const CANNED=[
 ];
 async function support(m,status='open'){
   const {data,error}=await sb.rpc('staff_tickets',{p_status:status}); if(error) throw error;
-  m.innerHTML=`<h1>Support</h1><p class="sub">Questions and problems from users. Reply here — the user sees it in Help.</p>
+  m.innerHTML=`<h1>Support</h1><p class="sub">Questions and problems from users. Reply here — the user sees it in Help.</p>${TIP('support')}
   <div class="tools">${['open','pending','closed','all'].map(f=>`<button class="chip ${f===status?'on':''}" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
   ${data.length?`<table><tr><th>Ticket</th><th>User</th><th>Contact</th><th>Status</th><th>Updated</th><th></th></tr>${data.map(t=>`<tr><td><b>${esc(t.subject)}</b><br><small style="color:var(--muted)">${esc((t.last_msg||'').slice(0,90))}</small></td><td>${esc(t.user_name||'—')}</td><td><small>${esc(t.user_email||'')}<br>${esc(t.user_phone||'')}</small></td>
   <td>${{open:'<span class="badge b-pend">Open</span>',pending:'<span class="badge b-pro">Replied</span>',closed:'<span class="badge b-ok">Closed</span>'}[t.status]}</td><td>${ago(t.updated_at)} ago${t.status==='open'&&(Date.now()-new Date(t.updated_at).getTime())>24*3600e3?' <span class="badge" style="background:#fee2e2;color:#b91c1c">Late &gt;24h</span>':''}</td><td><button class="btn p" data-open="${t.id}">Open</button></td></tr>`).join('')}</table>`:'<div class="empty">No tickets here 🎉</div>'}<div id="thread"></div>`;
