@@ -269,7 +269,7 @@ async function biz(m){
   const maxR=Math.max(1,...b.monthly.map(x=>+x.rev)), maxA=Math.max(1,...b.monthly.map(x=>x.ads));
   const tbl=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${head.length}" class="empty">No data yet</td></tr>`}</table>`;
   m.innerHTML=`<h1>Business</h1><p class="sub">Owner only · money, cities and demand. <button class="btn" id="csv_m">⬇ Monthly CSV</button> <button class="btn" id="csv_s">⬇ Services CSV</button> <button class="btn" id="csv_c">⬇ Cities CSV</button></p>
-  <div class="kpis">${k('Revenue this month',inr(b.revenue_month))}${k('Revenue this year',inr(b.revenue_year))}${k('Revenue all time',inr(b.revenue_total),b.paid_count+' payments')}${k('Unpaid checkouts',b.unpaid_attempts,'started, not paid')}${k('Safe Deal volume',inr(b.safe_deal_gmv))}${k('Chats',b.chats.conversations,b.chats.conv_30d+' in 30 days')}${k('Messages',b.chats.messages,b.chats.offers+' price offers')}${k('Ads with a chat',b.chats.ads_with_chat)}</div>
+  <div class="kpis">${k('Revenue this month',inr(b.revenue_month))}${k('Revenue this year',inr(b.revenue_year))}${k('Revenue all time',inr(b.revenue_total),b.paid_count+' payments')}${k('Unpaid checkouts',b.unpaid_attempts,'started, not paid')}${k('Chats',b.chats.conversations,b.chats.conv_30d+' in 30 days')}${k('Messages',b.chats.messages,b.chats.offers+' price offers')}${k('Ads with a chat',b.chats.ads_with_chat)}</div>
   <div class="grid2" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
    <div class="card"><h3>Revenue by month (₹)</h3><div class="bars">${b.monthly.map(x=>`<div><small>${+x.rev?Math.round(x.rev):''}</small><span style="height:${x.rev/maxR*120}px;background:#16a34a"></span>${x.m.split(' ')[0]}</div>`).join('')}</div></div>
    <div class="card"><h3>New ads & chats by month</h3><div class="bars">${b.monthly.map(x=>`<div><small>${x.ads||''}</small><span style="height:${x.ads/maxA*120}px"></span>${x.m.split(' ')[0]}</div>`).join('')}</div></div></div>
@@ -337,7 +337,7 @@ const CANNED=[
  ['Thanks, checking','Namaste! Aapka message mil gaya. Hum check kar rahe hain aur jaldi jawab denge.'],
  ['Ad under review','Aapka ad review mein hai. Aam taur par kuch ghanton mein live ho jaata hai. Photo saaf aur price sahi ho to jaldi approve hota hai.'],
  ['Ad rejected — why','Aapka ad hamare niyam ke kaaran hata diya gaya (jaise OTT/digital account, nakli photo, ya mana kiya saman). Sahi jaankari ke saath naya ad daal sakte hain.'],
- ['Scam warning','Kabhi bhi OTP, UPI PIN share na karein aur paisa "receive" karne ke liye QR scan na karein. Bade saude mein Safe Deal ya handover code use karein. Kisi ne aisa maanga ho to chat mein Report dabayein.'],
+ ['Scam warning','Kabhi bhi OTP, UPI PIN share na karein aur paisa "receive" karne ke liye QR scan na karein. Saamaan dekh kar, mil kar hi seller ko seedha payment karein. Kisi ne aisa maanga ho to chat mein Report dabayein.'],
  ['Payment/boost','Boost ka payment ho gaya ho par ad upar na dikhe to 5 minute rukein. Phir bhi na ho to payment ka screenshot bhejein, hum check karke refund ya activate kar denge.'],
  ['KYC help','Verified badge ke liye Profile → Verification mein Aadhaar ka QR scan karein aur selfie lein. Hum 24 ghante mein check karte hain.'],
  ['Account delete','Profile → Settings → Delete account se account hata sakte hain. Isse aapke ads aur chats bhi hat jaate hain.'],
