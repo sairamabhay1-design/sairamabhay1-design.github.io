@@ -37,6 +37,7 @@ const ic = (k) => ICONS.has(k) ? `<img src="/img/cat/${k}.webp?v=2" alt="" loadi
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = (u) => (/^https:\/\//i.test(String(u ?? '')) ? esc(u) : '#');
 const inr = (n) => (n == null || Number(n) === 0 ? (lang === 'en' ? 'Free / on request' : (T[lang]?.askPrice || 'कीमत पूछें')) : '₹' + Number(n).toLocaleString('en-IN'));
 const clean = (s) => String(s || '').replace(/[,()%*\\]/g, ' ').trim();
 let toastTimer;
@@ -343,10 +344,10 @@ async function renderSpecFilters(cat, specs, ranges) {
       if (isYearKey(f.key)) {
         // Type a year or pick from the list that drops down (newest first).
         // "From" lists oldest first, "To" lists newest first.
-        const yb = (name, v, ph, old) => `<div class="yr"><input name="${name}" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${ph}" value="${v ?? ''}"><div class="yr-list" hidden>${(old ? yearList().reverse() : yearList()).map((y) => `<button type="button" data-y="${y}">${y}</button>`).join('')}</div></div>`;
+        const yb = (name, v, ph, old) => `<div class="yr"><input name="${name}" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${ph}" value="${esc(v ?? '')}"><div class="yr-list" hidden>${(old ? yearList().reverse() : yearList()).map((y) => `<button type="button" data-y="${y}">${y}</button>`).join('')}</div></div>`;
         return `<div class="sp-h">${esc(f.label)}</div><div class="row2">${yb('r0_' + esc(f.key), r[0], t('from'), true)}${yb('r1_' + esc(f.key), r[1], t('to'), false)}</div>`;
       }
-      return `<div class="sp-h">${esc(f.label)}</div><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${r[0] ?? ''}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${r[1] ?? ''}"></div>`;
+      return `<div class="sp-h">${esc(f.label)}</div><div class="row2"><input name="r0_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('from')}" value="${esc(r[0] ?? '')}"><input name="r1_${esc(f.key)}" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="${t('to')}" value="${esc(r[1] ?? '')}"></div>`;
     }
     let opts = f.options || [];
     if (f.depends_on && f.option_map) {
@@ -529,7 +530,7 @@ async function viewAd(id) {
       <div class="gal-main">${photos.length ? `<img id="gimg" src="${esc(photos[0])}" alt="">` : '<div class="noph" style="display:grid;place-items:center;height:100%;font-size:60px;color:#c4c8cf">📷</div>'}
         ${photos.length > 1 ? '<button class="gal-nav l" id="gp">‹</button><button class="gal-nav r" id="gn">›</button>' : ''}</div>
       ${photos.length > 1 ? `<div class="thumbs">${photos.map((u, i) => `<img src="${esc(u)}" data-i="${i}" class="${i ? '' : 'on'}" alt="">`).join('')}</div>` : ''}
-      ${specs.video_url ? `<p><a href="${esc(specs.video_url)}" target="_blank" rel="noopener nofollow">▶ Video</a></p>` : ''}
+      ${specs.video_url ? `<p><a href="${safeUrl(specs.video_url)}" target="_blank" rel="noopener nofollow">▶ Video</a></p>` : ''}
       ${keys.length ? `<h2>${t('specs')}</h2>${specGroups(keys, specs, fields || [])}` : ''}
       ${desc ? `<h2>${t('desc')}</h2><div class="desc">${esc(desc)}</div>` : ''}
       <h2>${t('location')}</h2><p>${esc(place(l))}</p>
@@ -711,7 +712,7 @@ async function viewChats(activeId) {
     const me = m.sender_id === user.id;
     let body = '';
     if (m.kind === 'offer') body = `<div class="offer">${t('offer')}: ${inr(m.offer_amount)}</div><div class="small muted">${t(m.offer_status || 'pending')}</div>`;
-    else if (m.image_url) body = `<a href="${esc(m.image_url)}" target="_blank" rel="noopener"><img src="${esc(m.image_url)}" alt=""></a>${m.body ? esc(m.body) : ''}`;
+    else if (m.image_url) body = `<a href="${safeUrl(m.image_url)}" target="_blank" rel="noopener"><img src="${safeUrl(m.image_url)}" alt=""></a>${m.body ? esc(m.body) : ''}`;
     else body = esc(m.body);
     return `<div class="msg ${me ? 'me' : ''}" data-id="${m.id}">${body}<div class="tm">${new Date(m.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}${me ? (m.read_at ? ' ✓✓' : ' ✓') : ''}</div></div>`;
   };
