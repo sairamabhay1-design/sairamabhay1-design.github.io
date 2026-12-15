@@ -155,8 +155,8 @@ function sortQuery(q, sort) {
 async function viewHome() {
   document.title = 'Byzlo — Buy & sell nearby in India';
   const city = localStorage.getItem('soko-city');
-  app.innerHTML = `<section class="hero3d"><div class="h3-txt"><h1>${t('heroH')}</h1><p>${t('heroP')}</p><div class="h3-btns"><a class="btn btn-primary" href="#/post">${t('postAd')}</a><a class="btn h3-ghost" href="#/" onclick="document.querySelector('#q')?.focus();return false">${t('find')}</a></div><div class="h3-stats"><span>✓ ${t('heroS1')}</span><span>✓ ${t('heroS2')}</span><span>✓ ${t('heroS3')}</span></div></div><img class="h3-img" src="/img/hero.webp" alt="" width="900" height="764"></section><div class="cats">${roots().map((c) => `<a class="cat" href="#/c/${c.slug}"><span class="lbl">${esc(catName(c))}</span><span class="ic">${ic(c.slug)}</span></a>`).join('')}<a class="cat all" href="#/post"><span class="lbl">${t('postAd')}</span><span class="ic">＋</span></a></div>
-  <h2>${t('fresh')}${city ? ' · ' + esc(city) : ''}</h2><div id="feed">${skelGrid()}</div>`;
+  app.innerHTML = `<div class="hg"><section class="hero3d"><div class="h3-txt"><h1>${t('heroH')}</h1><p>${t('heroP')}</p><div class="h3-btns"><a class="btn btn-primary" href="#/post">${t('postAd')}</a><a class="btn h3-ghost" href="#/" onclick="document.querySelector('#q')?.focus();return false">${t('find')}</a></div><div class="h3-stats"><span>✓ ${t('heroS1')}</span><span>✓ ${t('heroS2')}</span><span>✓ ${t('heroS3')}</span></div></div><img class="h3-img" src="/img/hero.webp" alt="" width="900" height="764"></section><div class="cats">${roots().map((c) => `<a class="cat" href="#/c/${c.slug}"><span class="lbl">${esc(catName(c))}</span><span class="ic">${ic(c.slug)}</span></a>`).join('')}<a class="cat all" href="#/post"><span class="lbl">${t('postAd')}</span><span class="ic">＋</span></a></div>
+  <h2>${t('fresh')}${city ? ' · ' + esc(city) : ''}</h2><div id="feed">${skelGrid()}</div><section class="g-cta"><div><b>${t('heroH')}</b><span>✓ ${t('heroS1')} · ✓ ${t('heroS2')} · ✓ ${t('heroS3')}</span></div><a class="btn" href="#/post">${t('postAd')}</a></section></div>`;
   await renderList($('#feed'), { city });
 }
 
@@ -1038,5 +1038,19 @@ async function claimRef() {
     if (was !== user?.id) { await loadFavs(); applyChrome(); refreshUnread(); claimRef(); }
   });
   window.addEventListener('hashchange', route);
+  // Home (glass design): cards tilt with the mouse, hero image follows it a little. Desktop only.
+  if (matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    let tc = null;
+    document.addEventListener('pointermove', (e) => {
+      const el = e.target.closest ? e.target : null; if (!el) return;
+      const c = el.closest('.hg #feed .card');
+      if (tc && tc !== c) { tc.style.transform = ''; tc = null; }
+      if (c) { tc = c; const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        c.style.transform = `perspective(700px) rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 11).toFixed(2)}deg) translateY(-5px)`; }
+      const h = el.closest('.hg .hero3d');
+      if (h) { const r = h.getBoundingClientRect(); h.style.setProperty('--px', (((e.clientX - r.left) / r.width - .5) * -22).toFixed(1) + 'px'); h.style.setProperty('--py', (((e.clientY - r.top) / r.height - .5) * -14).toFixed(1) + 'px'); }
+    }, { passive: true });
+    document.addEventListener('pointerout', (e) => { if (tc && !tc.contains(e.relatedTarget)) { tc.style.transform = ''; tc = null; } });
+  }
   route();
 })();
