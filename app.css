@@ -311,3 +311,5 @@ body:has(.hg) .tabbar{background:rgba(255,255,255,.72);-webkit-backdrop-filter:b
  .g-cta{padding:18px;border-radius:18px;margin-bottom:20px}.g-cta b{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){.hg *,.hg *::before,.hg *::after{animation:none!important;transition:none!important}}
+
+.btn-wa{background:#25D366;color:#fff;border-color:#25D366}.btn-wa:hover{background:#1ebe5b}

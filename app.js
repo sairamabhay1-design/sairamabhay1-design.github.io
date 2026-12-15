@@ -29,6 +29,12 @@ Object.entries({
   bn: { any: 'যেকোনো', pickFirst: 'আগে বেছে নিন', typeName: 'নাম লিখুন', popular: 'জনপ্রিয়', showAll: 'সব দেখান', collapse: 'গুটিয়ে নিন' },
   mr: { any: 'कोणतेही', pickFirst: 'आधी निवडा', typeName: 'नाव लिहा', popular: 'लोकप्रिय', showAll: 'सर्व दाखवा', collapse: 'लहान करा' },
 }).forEach(([l, w]) => { T[l] = Object.assign(T[l] || {}, w); });
+// WhatsApp contact words.
+Object.entries({
+  en: { waBtn: 'Ask on WhatsApp', waNA: "This seller doesn't take WhatsApp messages", waRate: 'Too many WhatsApp contacts today. Try tomorrow or use chat.', waFail: "Couldn't open WhatsApp", waTitle: 'WhatsApp contact', waToggle: 'Let buyers contact me on WhatsApp', waHint: 'Logged-in buyers see a WhatsApp button on your ads. Your number is shown only when they tap it.', waNum: 'WhatsApp number', waNumPh: '10-digit mobile number', waSave: 'Save', waSaved: 'WhatsApp settings saved', waBad: 'Enter a valid 10-digit Indian mobile number', waNeed: 'Add your WhatsApp number first', waUsing: 'Using number ending' },
+  hi: { waBtn: 'WhatsApp पर पूछें', waNA: 'यह विक्रेता WhatsApp पर मैसेज नहीं लेता', waRate: 'आज बहुत ज़्यादा WhatsApp संपर्क हो गए। कल कोशिश करें या चैट करें।', waFail: 'WhatsApp नहीं खुल सका', waTitle: 'WhatsApp संपर्क', waToggle: 'खरीदार मुझसे WhatsApp पर संपर्क कर सकें', waHint: 'लॉग इन खरीदारों को आपके विज्ञापनों पर WhatsApp बटन दिखेगा। नंबर तभी दिखेगा जब वे बटन दबाएँगे।', waNum: 'WhatsApp नंबर', waNumPh: '10 अंकों का मोबाइल नंबर', waSave: 'सेव करें', waSaved: 'WhatsApp सेटिंग सेव हो गई', waBad: 'सही 10 अंकों का भारतीय मोबाइल नंबर डालें', waNeed: 'पहले अपना WhatsApp नंबर डालें', waUsing: 'इस्तेमाल हो रहा नंबर, अंत में' },
+  hinglish: { waBtn: 'WhatsApp pe pucho', waNA: 'Ye seller WhatsApp pe message nahi leta', waRate: 'Aaj bahut zyada WhatsApp contact ho gaye. Kal try karo ya chat karo.', waFail: 'WhatsApp nahi khul paya', waTitle: 'WhatsApp contact', waToggle: 'WhatsApp pe buyers contact kar sakein', waHint: 'Login buyers ko aapke ads pe WhatsApp button dikhega. Number tabhi dikhega jab wo button dabayenge.', waNum: 'WhatsApp number', waNumPh: '10 digit mobile number', waSave: 'Save karo', waSaved: 'WhatsApp setting save ho gayi', waBad: 'Sahi 10 digit Indian mobile number daalo', waNeed: 'Pehle apna WhatsApp number daalo', waUsing: 'Number use ho raha hai, last 4:' },
+}).forEach(([l, w]) => { T[l] = Object.assign(T[l] || {}, w); });
 const t = (k) => (T[lang] && T[lang][k]) || T.en[k] || k;
 const ICONS = new Set(["vehicles", "property", "mobiles", "electronics", "furniture-home", "fashion", "jobs", "services", "pets-animals", "agriculture", "hobbies", "business-industrial", "activities"]);
 const ic = (k) => ICONS.has(k) ? `<img src="/img/cat/${k}.webp?v=2" alt="" loading="lazy" width="120" height="120">` : '•';
@@ -543,7 +549,8 @@ async function viewAd(id) {
       <div style="display:grid;gap:10px;margin:16px 0">
         ${mine ? `<div class="box">${t('ownAd')}</div>` : `
         <button class="btn btn-green btn-block" id="phoneBtn">${t('showPhone')}</button>
-        <button class="btn btn-primary btn-block" id="chatBtn">${t('write')}</button>`}
+        <button class="btn btn-primary btn-block" id="chatBtn">${t('write')}</button>
+        <button class="btn btn-block btn-wa" id="waBtn" hidden>💬 ${t('waBtn')}</button>`}
         <button class="btn btn-ghost btn-block ${favs.has(l.id) ? 'on' : ''}" data-fav="${l.id}" data-big="1">${favs.has(l.id) ? '♥' : '♡'} ${t('favorites')}</button>
         <button class="btn btn-ghost btn-block" id="shareBtn">${t('share')}</button>
       </div>
@@ -569,6 +576,15 @@ async function viewAd(id) {
       if (error || !data) { toast(t('phoneHidden')); return; }
       $('#phoneBtn').outerHTML = `<a class="btn btn-green btn-block" href="tel:${esc(data)}">📞 ${esc(data)}</a>`;
     };
+    if (user) {
+      sb.rpc('can_whatsapp', { p_listing: id }).then(({ data }) => { const b = $('#waBtn'); if (b && data === true) b.hidden = false; });
+      $('#waBtn').onclick = async () => {
+        const { data, error } = await sb.rpc('get_seller_whatsapp', { p_listing: id });
+        if (error) { const m = error.message || ''; toast(m.includes('RATE_LIMIT') ? t('waRate') : m.includes('NOT_AVAILABLE') ? t('waNA') : t('waFail')); return; }
+        if (typeof data !== 'string' || !/^https:\/\/wa\.me\/91\d{10}\?text=/.test(data)) { toast(t('waFail')); return; }
+        window.open(safeUrl(data).replace(/&amp;/g, '&'), '_blank', 'noopener');
+      };
+    }
     $('#chatBtn').onclick = async () => {
       if (!user) { toast(t('needLogin')); go('/login?next=' + encodeURIComponent('/ad/' + id)); return; }
       const ex = await sb.from('conversations').select('id').eq('listing_id', id).eq('buyer_id', user.id).maybeSingle();
@@ -666,8 +682,20 @@ async function viewMy() {
   const name = p?.company_name || p?.full_name || user.email;
   app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:20px"><div class="seller"><div class="ava">${esc((name || 'S')[0])}</div><div><b>${esc(name)}</b><br><span class="small muted">${esc(user.email || '')}</span></div></div>
   <div style="display:flex;gap:8px"><a class="btn btn-primary" href="#/business">💰 Business & Wallet</a><a class="btn btn-ghost" href="#/help">Help</a><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
+  <div class="box" id="waBox" hidden style="margin-top:16px"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="waOn"> 💬 ${t('waToggle')}</label><p class="small muted" style="margin:6px 0 10px">${t('waHint')}</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${t('waNum')} +91</span><input id="waNum" inputmode="numeric" maxlength="12" placeholder="${t('waNumPh')}" style="max-width:200px"><button class="btn btn-wa" id="waSave">${t('waSave')}</button><span class="small muted" id="waUse"></span></div></div>
   <h1>${t('myAds')}</h1><div class="tabs"><a href="#/my?tab=active" class="${tab === 'active' ? 'on' : ''}">${t('active')}</a><a href="#/my?tab=sold" class="${tab === 'sold' ? 'on' : ''}">${t('sold')}</a></div><div id="mine">${skelGrid(4)}</div>`;
   $('#out').onclick = async () => { await sb.auth.signOut(); go('/'); };
+  const waPaint = (d) => { if (!d) return; $('#waBox').hidden = false; $('#waOn').checked = !!d.opt_in; $('#waNum').value = d.number ? String(d.number).slice(2) : ''; $('#waUse').textContent = !d.number && d.effective_last4 ? `${t('waUsing')} ${d.effective_last4}` : ''; };
+  sb.rpc('get_whatsapp_settings').then(({ data }) => waPaint(data));
+  const waSet = async (on) => {
+    const num = $('#waNum').value.replace(/\D/g, '');
+    if (num && !/^(91)?[6-9]\d{9}$/.test(num)) { toast(t('waBad')); $('#waOn').checked = !on; return; }
+    const { data, error } = await sb.rpc('set_whatsapp_settings', { p_opt_in: on, p_number: num });
+    if (error) { const m = error.message || ''; toast(m.includes('INVALID') ? t('waBad') : m.includes('NUMBER_REQUIRED') ? t('waNeed') : t('waFail')); $('#waOn').checked = !on; return; }
+    waPaint(data); toast(t('waSaved'));
+  };
+  $('#waOn').onchange = () => waSet($('#waOn').checked);
+  $('#waSave').onclick = () => waSet($('#waOn').checked);
   const { data } = await sb.from('listings').select(LISTING_COLS).eq('seller_id', user.id).eq('status', tab).order('created_at', { ascending: false });
   $('#mine').innerHTML = (data || []).length ? `<div class="grid">${data.map(card).join('')}</div>` : `<div class="empty">${t('noAds')}<br><br><a class="btn btn-primary" href="#/post">${t('postAd')}</a></div>`;
 }
