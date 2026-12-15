@@ -44,6 +44,10 @@ const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https:\/\//i.test(String(u ?? '')) ? esc(u) : '#');
+
+const BADGES = { dost: ['🥉', 'Byzlo Dost'], saathi: ['🥈', 'Byzlo Saathi'], ambassador: ['🥇', 'Byzlo Ambassador'], star: ['💎', 'Byzlo Star'], legend: ['👑', 'Byzlo Legend'] };
+const badgeHtml = (b) => (b && BADGES[b] ? `<span class="rbadge">${BADGES[b][0]} ${esc(BADGES[b][1])}</span>` : '');
+async function fillBadge(el, uid) { if (!el || !uid) return; try { const { data } = await sb.rpc('referral_badges', { p_users: [uid] }); const b = Array.isArray(data) && data[0] ? data[0].badge : null; if (b) el.innerHTML = badgeHtml(b); } catch {} }
 const inr = (n) => (n == null || Number(n) === 0 ? (lang === 'en' ? 'Free / on request' : (T[lang]?.askPrice || 'कीमत पूछें')) : '₹' + Number(n).toLocaleString('en-IN'));
 const clean = (s) => String(s || '').replace(/[,()%*\\]/g, ' ').trim();
 let toastTimer;
@@ -556,12 +560,13 @@ async function viewAd(id) {
       </div>
       <a class="box seller" href="#/u/${l.seller_id}" style="display:flex">
         <div class="ava" ${seller?.avatar_url ? `style="background-image:url('${esc(seller.avatar_url)}')"` : ''}>${seller?.avatar_url ? '' : esc(name[0] || 'S')}</div>
-        <div><b>${esc(name)}</b> ${seller?.is_verified ? `<span class="vbadge">✓</span>` : ''}<br>
+        <div><b>${esc(name)}</b> ${seller?.is_verified ? `<span class="vbadge">✓</span>` : ''} <span id="sellerBadge"></span><br>
         <span class="stars">${'★'.repeat(Math.round(seller?.rating || 0))}${'☆'.repeat(5 - Math.round(seller?.rating || 0))}</span> <span class="small muted">${seller?.reviews_count || 0} ${t('reviews')}</span><br>
         <span class="small muted">${t('onByzlo')} ${seller ? new Date(seller.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ''}</span></div></a>
       <div class="box small muted">🛡️ ${t('meetSafe')}<br><br>⚠️ ${t('report')}</div>
     </aside>
   </div>`;
+  fillBadge($('#sellerBadge'), l.seller_id);
   if (photos.length > 1) {
     let i = 0; const img = $('#gimg');
     const show = (n) => { i = (n + photos.length) % photos.length; img.src = photos[i]; document.querySelectorAll('.thumbs img').forEach((th, j) => th.classList.toggle('on', j === i)); };
@@ -629,10 +634,11 @@ async function viewUser(uid) {
     <h2>${t('reviews')}</h2>${(revs || []).length ? (revs || []).map((v) => `<div class="box"><b>${esc(v.reviewer_name || 'Buyer')}</b> <span class="stars">${'★'.repeat(v.rating)}${'☆'.repeat(5 - v.rating)}</span> <span class="small muted">${ago(v.created_at)}</span><div class="small muted">${esc(v.listing_title || '')}</div><p>${esc(v.comment || '')}</p>${v.seller_reply ? `<div class="box small" style="background:var(--soft)"><b>${esc(name)}:</b> ${esc(v.seller_reply)}</div>` : ''}</div>`).join('') : `<p class="muted">${t('noReviews')}</p>`}
   </div><aside class="side"><div class="box" style="text-align:center">
     <div class="ava" style="width:96px;height:96px;margin:0 auto 10px;font-size:36px;${p.avatar_url ? `background-image:url('${esc(p.avatar_url)}')` : ''}">${p.avatar_url ? '' : esc(name[0])}</div>
-    <h2 style="margin:0">${esc(name)}</h2>${p.is_verified ? `<span class="vbadge">✓ ${t('verified')}</span>` : ''}
+    <h2 style="margin:0">${esc(name)}</h2>${p.is_verified ? `<span class="vbadge">✓ ${t('verified')}</span>` : ''}<div id="userBadge" style="margin-top:6px"></div>
     <p><span class="stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</span> ${Number(p.rating || 0).toFixed(1)} · ${p.reviews_count || 0} ${t('reviews')}</p>
     <p class="small muted">${p.city ? esc(p.city) + ' · ' : ''}${t('onByzlo')} ${new Date(p.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</p>
   </div></aside></div>`;
+  fillBadge($('#userBadge'), uid);
   await renderList($('#uads'), { sellerId: uid });
 }
 
@@ -681,7 +687,7 @@ async function viewMy() {
   const { data: p } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
   const name = p?.company_name || p?.full_name || user.email;
   app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:20px"><div class="seller"><div class="ava">${esc((name || 'S')[0])}</div><div><b>${esc(name)}</b><br><span class="small muted">${esc(user.email || '')}</span></div></div>
-  <div style="display:flex;gap:8px"><a class="btn btn-primary" href="#/business">💰 Business & Wallet</a><a class="btn btn-ghost" href="#/help">Help</a><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
+  <div style="display:flex;gap:8px"><a class="btn btn-primary" href="#/business">💰 Business & Wallet</a><a class="btn btn-ghost" href="#/invite">🎁 Invite & Earn</a><a class="btn btn-ghost" href="#/help">Help</a><a class="btn btn-ghost" href="#/u/${user.id}">${t('profile')}</a><button class="btn btn-ghost" id="out">${t('logout')}</button></div></div>
   <div class="box" id="waBox" hidden style="margin-top:16px"><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="waOn"> 💬 ${t('waToggle')}</label><p class="small muted" style="margin:6px 0 10px">${t('waHint')}</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${t('waNum')} +91</span><input id="waNum" inputmode="numeric" maxlength="12" placeholder="${t('waNumPh')}" style="max-width:200px"><button class="btn btn-wa" id="waSave">${t('waSave')}</button><span class="small muted" id="waUse"></span></div></div>
   <h1>${t('myAds')}</h1><div class="tabs"><a href="#/my?tab=active" class="${tab === 'active' ? 'on' : ''}">${t('active')}</a><a href="#/my?tab=sold" class="${tab === 'sold' ? 'on' : ''}">${t('sold')}</a></div><div id="mine">${skelGrid(4)}</div>`;
   $('#out').onclick = async () => { await sb.auth.signOut(); go('/'); };
@@ -1004,6 +1010,7 @@ async function viewBusiness() {
   <p class="muted">Boosts, plans and extra ads are bought here with your Byzlo Wallet. Anything you buy works in the Byzlo app too.</p>
   ${box('💰 Wallet', `<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><div><div class="small muted">Balance</div><div style="font-size:34px;font-weight:800">${rs(bal)}</div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${[199, 499, 999, 1999, 4999].map((a) => `<button class="btn btn-ghost" data-top="${a}">+ ₹${a.toLocaleString('en-IN')}</button>`).join('')}<button class="btn btn-primary" data-top="custom">Other amount</button></div></div>
+    ${Number(W.bonus_paise || 0) > 0 || W.free_post_until ? `<p style="margin:10px 0 0">🎁 Bonus credit: <b>${rs(W.bonus_paise)}</b>${W.bonus_next_expiry ? ` <span class="small muted">(earliest expires ${new Date(W.bonus_next_expiry).toLocaleDateString('en-IN')})</span>` : ''}${W.free_post_until ? ` · <b style="color:#16a34a">Free ad posting till ${new Date(W.free_post_until).toLocaleDateString('en-IN')}</b>` : ''} · <a href="#/invite">Invite & Earn</a></p><p class="small muted" style="margin:4px 0 0">Bonus is used first for extra ads, boosts and plans. It can't be withdrawn.</p>` : `<p class="small" style="margin:10px 0 0">🎁 <a href="#/invite">Invite friends and earn bonus credit</a></p>`}
     <p class="small muted" style="margin:10px 0 0">UPI, cards, netbanking via Razorpay. ${W.boost_credits ? `Free boost credits: <b>${W.boost_credits}</b>.` : ''}</p>`)}
   ${box('⭐ Plans', `${(W.plans || []).length ? `<p>Active: ${W.plans.map((x) => `<b>${esc(x.name)}</b> till ${new Date(x.ends_at).toLocaleDateString('en-IN')}`).join(', ')}</p>` : ''}
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${(pl.data || []).map((p) => `<div style="border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px"><b style="font-size:17px">${esc(p.name)}</b><div style="font-size:22px;font-weight:800">${rs(p.price_paise)}<span class="small muted"> / ${p.days} days</span></div><ul class="small" style="margin:0;padding-left:18px">${(p.perks || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><button class="btn btn-primary" data-plan="${p.code}" data-price="${p.price_paise}" style="margin-top:auto">Buy with wallet</button></div>`).join('')}</div>`)}
@@ -1011,12 +1018,49 @@ async function viewBusiness() {
   ${box('📦 Free ads & extra ads (last 30 days)', `<table style="width:100%;border-collapse:collapse" class="small"><tr style="text-align:left"><th>Category</th><th>Used</th><th>Free</th><th>Extra ads left</th><th>Price per extra ad</th><th></th></tr>${(q.data || []).filter((x) => x.enforced).map((x) => `<tr style="border-top:1px solid var(--line)"><td>${esc(rootName(x.root_slug))}</td><td>${x.used}</td><td>${x.free_limit}</td><td>${x.credits}</td><td>${rs(x.extra_ad_paise)}</td><td><select data-qty-for="${x.root_slug}"><option>1</option><option>5</option><option>10</option><option>25</option></select> <button class="btn btn-ghost" data-pack="${x.root_slug}" data-unit="${x.extra_ad_paise}">Buy</button></td></tr>`).join('')}</table>`)}
   ${box('🧾 History', (W.ledger || []).length ? `<table style="width:100%;border-collapse:collapse" class="small">${W.ledger.map((x) => `<tr style="border-top:1px solid var(--line)"><td>${new Date(x.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.label || x.kind)}</td><td style="text-align:right;color:${x.delta_paise > 0 ? '#16a34a' : 'inherit'}">${x.delta_paise > 0 ? '+' : '−'}${rs(Math.abs(x.delta_paise))}</td><td style="text-align:right" class="muted">${rs(x.balance_after)}</td></tr>`).join('')}</table>` : '<p class="muted">No transactions yet.</p>')}
   <p class="small muted">Wallet balance can be used for Byzlo services only. Need help? <a href="#/help">Contact support</a>.</p></div>`;
-  const need = (p) => { if (bal >= p) return true; toast(`Not enough balance. Add ${rs(p - bal)} or more to your wallet.`); return false; };
+  const need = (p) => { if (bal + Number(W.bonus_paise || 0) >= p) return true; toast(`Not enough balance. Add ${rs(p - bal)} or more to your wallet.`); return false; };
   const run = async (fn, args, ok) => { const { error } = await sb.rpc(fn, args); if (error) return toast(error.message.replace(/^WALLET_LOW:.*/, 'Not enough wallet balance')); toast(ok); viewBusiness(); };
   app.querySelectorAll('[data-top]').forEach((b) => b.onclick = () => { let a = b.dataset.top; if (a === 'custom') { a = prompt('Amount in ₹ (100 – 50,000)'); if (!a) return; } a = Math.round(Number(a)); if (!(a >= 100 && a <= 50000)) return toast('Amount must be ₹100 – ₹50,000'); topUp(a); });
   app.querySelectorAll('[data-plan]').forEach((b) => b.onclick = () => { if (need(+b.dataset.price) && confirm('Buy this plan for ' + rs(b.dataset.price) + ' from your wallet?')) run('wallet_buy_plan', { p_code: b.dataset.plan }, 'Plan active!'); });
   app.querySelectorAll('[data-boost]').forEach((b) => b.onclick = () => { const tier = app.querySelector(`[data-tier-for="${b.dataset.boost}"]`).value; const v = (vp.data || []).find((x) => x.tier === tier); if (v && need(v.amount_paise) && confirm(`${v.label || tier} for ${rs(v.amount_paise)}?`)) run('wallet_buy_boost', { p_listing: b.dataset.boost, p_tier: tier }, 'Ad boosted!'); });
   app.querySelectorAll('[data-pack]').forEach((b) => b.onclick = () => { const n = +app.querySelector(`[data-qty-for="${b.dataset.pack}"]`).value; const cost = n * +b.dataset.unit; if (need(cost) && confirm(`${n} extra ads in ${rootName(b.dataset.pack)} for ${rs(cost)}?`)) run('wallet_buy_ad_credits', { p_root: b.dataset.pack, p_qty: n }, 'Extra ads added!'); });
+}
+
+const REF_ERR = { INVALID_CODE: 'This code does not exist.', OWN_CODE: "You can't use your own code.", ALREADY_USED: 'You have already used a code.', TOO_OLD: 'Codes work only in your first 7 days.', NEWER_CODE: 'This code cannot be used with your account.', LOOP: 'This code cannot be used with your account.', RATE_LIMIT: 'Too many tries today. Try tomorrow.' };
+async function viewInvite() {
+  if (!requireLogin()) return;
+  document.title = 'Invite & Earn — Byzlo';
+  app.innerHTML = `<div style="max-width:720px;margin:24px auto">${skelGrid(2)}</div>`;
+  const [{ data: I, error }, lb] = await Promise.all([sb.rpc('my_referral'), sb.rpc('referral_leaderboard')]);
+  if (error || !I) { app.innerHTML = `<div class="empty">⚠️ ${esc(error?.message || 'Could not load')}</div>`; return; }
+  const box = (h, b) => `<section style="border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px">${h ? `<h3 style="margin:0 0 12px">${h}</h3>` : ''}${b}</section>`;
+  const ms = [3, 5, 10, 25, 50]; const prev = [0, ...ms].filter((m) => m <= I.rewarded).pop() || 0; const next = I.next_level;
+  const pct = next ? Math.min(100, Math.round(((I.rewarded - prev) / (next - prev)) * 100)) : 100;
+  const d = (x) => (x ? new Date(x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '');
+  const shareText = `Byzlo pe aao — apne aas-paas free me kharido aur becho. Mera code ${I.code} use karo, pehla ad live hote hi ${rs(I.welcome_paise)} bonus milega: ${I.link}`;
+  app.innerHTML = `<div style="max-width:720px;margin:24px auto">
+  <h1 style="margin:0 0 6px">🎁 Invite & Earn</h1>
+  <p class="muted">Dost aapke code se jude aur uska pehla ad live ho: aapko <b>${rs(I.per_referral_paise)}</b> bonus credit, dost ko <b>${rs(I.welcome_paise)}</b> welcome bonus.</p>
+  ${box('', `<div class="small muted">Your invite code</div><div style="font-size:34px;font-weight:900;letter-spacing:4px">${esc(I.code)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary" id="refCopy">Copy link</button><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">💬 Share on WhatsApp</a></div>
+    <p class="small muted" style="margin:10px 0 0">${I.invited} invited · ${I.rewarded} joined</p>`)}
+  ${box('Bonus credit', `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:30px;font-weight:800">${rs(I.bonus_paise)}</div>${badgeHtml(I.badge)}</div>
+    ${Number(I.bonus_paise) > 0 && I.bonus_next_expiry ? `<p class="small muted">Earliest bonus expires ${d(I.bonus_next_expiry)}</p>` : ''}
+    ${I.free_post_until ? `<p style="color:#16a34a;font-weight:700">Free ad posting till ${d(I.free_post_until)}</p>` : ''}
+    <p class="small muted">Bonus pays for extra ads first, then boosts and plans. It can't be withdrawn and expires 90 days after you get it.</p>`)}
+  ${next ? box(`${next - I.rewarded} more to reach ${next} invites: +${rs(I.next_reward_paise)}`, `<div style="height:10px;border-radius:5px;background:var(--line);overflow:hidden"><div style="height:10px;width:${pct}%;background:#2563eb"></div></div>
+    <p class="small muted">3 → Byzlo Dost · 5 → Saathi · 10 → Ambassador + 30 days free posting · 25 → Star · 50 → Legend</p>`) : ''}
+  ${I.can_claim ? box(`Got a code from a friend? (${I.claim_days_left} days left)`, `<form id="refForm" style="display:flex;gap:8px;flex-wrap:wrap"><input name="c" maxlength="12" placeholder="BYZ7K2QM" style="flex:1;min-width:160px;text-transform:uppercase" autocomplete="off"><button class="btn btn-primary">Apply</button></form>`)
+    : I.referred_by === 'pending' ? `<p class="muted">Friend's code applied — post your first ad to get ${rs(I.welcome_paise)} bonus.</p>` : ''}
+  ${(I.recent || []).length ? box('Your invites', I.recent.map((r) => `<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${esc(r.name)}</span><span class="small ${r.status === 'rewarded' ? '' : 'muted'}" style="${r.status === 'rewarded' ? 'color:#16a34a;font-weight:700' : ''}">${r.status === 'rewarded' ? 'Joined ✓' : 'Waiting for first ad'}</span></div>`).join('')) : ''}
+  ${box('🏆 Top Ambassadors this month', (lb.data || []).length ? (lb.data || []).map((r, i) => `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:6px 0"><span>${i + 1}. ${esc(r.name)}</span><span>${badgeHtml(r.badge)} <b>${Number(r.month_count) || 0}</b></span></div>`).join('') : '<p class="muted">No one yet this month — be the first!</p>')}
+  <p class="small muted">New accounts can use a code in their first 7 days. A friend counts once their account is verified and their first ad is live.</p></div>`;
+  $('#refCopy').onclick = async () => { try { await navigator.clipboard.writeText(I.link); toast('Link copied'); } catch { prompt('Copy this link', I.link); } };
+  const f = $('#refForm');
+  if (f) f.onsubmit = async (e) => { e.preventDefault(); const c = String(new FormData(f).get('c') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!c) return;
+    const { data, error: er } = await sb.rpc('apply_referral_code', { p_code: c, p_device: 'web' });
+    if (er) { const k = Object.keys(REF_ERR).find((x) => (er.message || '').includes(x)); return toast(k ? REF_ERR[k] : 'Could not apply the code'); }
+    toast(data?.qualified ? 'Code applied — welcome bonus is in your wallet!' : 'Code applied! Post your first ad to get your welcome bonus.'); viewInvite(); };
 }
 
 async function route() {
@@ -1040,6 +1084,7 @@ async function route() {
   if (h === '/help') return viewHelp();
   if (h === '/bulk') return viewBulk();
   if (h === '/business' || h === '/wallet') return viewBusiness();
+  if (h === '/invite') return viewInvite();
   app.innerHTML = `<div class="empty"><h3>404</h3><a href="#/">${t('home')}</a></div>`;
 }
 
@@ -1048,10 +1093,12 @@ const REF_KEY = 'byzlo-ref';
 try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[A-Za-z0-9]{4,12}$/.test(r)) localStorage.setItem(REF_KEY, r.toUpperCase()); } catch {}
 async function claimRef() {
   let code = null; try { code = localStorage.getItem(REF_KEY); } catch {}
-  if (!code || !user) return;
-  const { error } = await sb.rpc('claim_referral', { p_code: code });
+  if (!user) return;
+  if (!code) { sb.rpc('referral_check_me'); return; }
+  const { data, error } = await sb.rpc('apply_referral_code', { p_code: code, p_device: 'web' });
   try { localStorage.removeItem(REF_KEY); } catch {}
-  if (!error) toast('Invite code applied — post your first ad to get a free boost!');
+  if (!error) toast(data?.qualified ? 'Invite code applied — your welcome bonus is in your wallet!' : 'Invite code applied — post your first ad to get your welcome bonus!');
+  else sb.rpc('referral_check_me');
 }
 
 (async function boot() {

@@ -313,3 +313,4 @@ body:has(.hg) .tabbar{background:rgba(255,255,255,.72);-webkit-backdrop-filter:b
 @media(prefers-reduced-motion:reduce){.hg *,.hg *::before,.hg *::after{animation:none!important;transition:none!important}}
 
 .btn-wa{background:#25D366;color:#fff;border-color:#25D366}.btn-wa:hover{background:#1ebe5b}
+.rbadge{display:inline-block;border:1px solid #d69e2e;color:#b7791f;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap}

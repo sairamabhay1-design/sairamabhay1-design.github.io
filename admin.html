@@ -58,14 +58,15 @@ const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':
 const inr=(n)=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN');
 const ago=(d)=>{const s=(Date.now()-new Date(d))/1000;return s<3600?Math.max(1,s/60|0)+'m':s<86400?(s/3600|0)+'h':(s/86400|0)+'d'};
 let view='dash', stats=null, ROLE=null;
-const NAV={owner:['dash','biz','prices','push','activity','listings','pending','reports','support','users','verify','banners','team'],support:['dash','support','reports','pending','users','verify'],moderator:['dash','pending','reports']};
-const GROUPS=[['Daily work',[['dash','🏠','Home'],['pending','⏳','Approve ads'],['reports','🚩','Reports'],['support','🎧','Support'],['verify','✅','KYC / Verified']]],['Ads & users',[['listings','📦','All ads'],['users','👥','Users']]],['Money',[['biz','💰','Business'],['prices','🏷️','Prices'],['banners','🖼️','Banner ads']]],['Tools',[['push','📣','Send notification'],['activity','🕵️','Staff activity'],['team','🔐','Team & access']]]];
+const NAV={owner:['dash','biz','prices','push','activity','listings','pending','reports','support','users','referrals','verify','banners','team'],support:['dash','support','reports','pending','users','referrals','verify'],moderator:['dash','pending','reports']};
+const GROUPS=[['Daily work',[['dash','🏠','Home'],['pending','⏳','Approve ads'],['reports','🚩','Reports'],['support','🎧','Support'],['verify','✅','KYC / Verified']]],['Ads & users',[['listings','📦','All ads'],['users','👥','Users'],['referrals','🎁','Referrals']]],['Money',[['biz','💰','Business'],['prices','🏷️','Prices'],['banners','🖼️','Banner ads']]],['Tools',[['push','📣','Send notification'],['activity','🕵️','Staff activity'],['team','🔐','Team & access']]]];
 const HELP={pending:'Naye ads yahan aate hain. Photo aur title dekho. Sahi hai to <b>Approve</b> (ad live ho jaayega), nakli ya galat hai to <b>Hide</b>.',
  reports:'Users ne in ads ki shikayat ki hai. Ad galat hai to <b>Hide ad</b>, shikayat galat hai to <b>Dismiss</b>.',
  support:'Users ke sawaal. <b>Open</b> dabao, jawab likho ya ready-made jawab chuno. Jawab user ko app ke Help mein dikhta hai.',
  verify:'Seller Verified badge maang rahe hain. Document aur selfie kholo, naam profile se milao, phir <b>Approve</b> ya <b>Reject</b>.',
  listings:'Byzlo ke saare ads. Upar search karo ya filter chuno. Kisi bhi ad ko <b>Hide</b> kar sakte ho.',
  users:'Saare users. Naam, email ya phone se dhundho.',
+ referrals:'Invite & Earn. Lal 🚩 wala inviter 24 ghante me 10 se zyada dost laaya hai, check karo. Nakli lage to <b>Revoke</b> dabao: bacha hua bonus wapas kat jaayega.',
  biz:'Kamaai aur demand ke numbers. Sirf Owner ko dikhta hai.',
  prices:'Yahan paid services ke daam badlo. Number badal kar us line ka <b>Save</b> dabao. Naya daam turant lagu hota hai.',
  banners:'App ke home par dikhne wale company ads. Neeche form bharo aur <b>Add banner</b> dabao.',
@@ -108,7 +109,7 @@ async function loadStats(){ const {data,error}=await sb.rpc('admin_stats'); if(e
 async function render(){
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   const m=$('#m'); m.innerHTML='<div class="empty">Loading…</div>';
-  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,activity,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,verify,banners,team})[view](m); if(!m.querySelector('.tip')){const sb1=m.querySelector('.sub'); if(sb1&&HELP[view]) sb1.insertAdjacentHTML('afterend',TIP(view));} }catch(e){ m.innerHTML=`<div class="empty">Kuch gadbad hui: ${esc(e.message)}<br><br><button class="btn p" onclick="location.reload()">Dobara try karo</button></div>`; }
+  try{ if(!NAV[ROLE].includes(view)) view='dash'; await ({dash,biz,prices,push,activity,listings:()=>listings('all'),pending:()=>listings('pending'),reports,support,users,referrals,verify,banners,team})[view](m); if(!m.querySelector('.tip')){const sb1=m.querySelector('.sub'); if(sb1&&HELP[view]) sb1.insertAdjacentHTML('afterend',TIP(view));} }catch(e){ m.innerHTML=`<div class="empty">Kuch gadbad hui: ${esc(e.message)}<br><br><button class="btn p" onclick="location.reload()">Dobara try karo</button></div>`; }
 }
 async function dash(m){
   const s=await loadStats(); const max=Math.max(1,...s.daily.map(d=>d.n));
@@ -166,6 +167,16 @@ async function users(m,q=''){
   m.innerHTML=`<h1>Users</h1><p class="sub">${data.length} shown</p>${TIP('users')}<div class="tools"><input id="q" placeholder="Search name, email, phone" value="${esc(q)}" style="flex:1"></div>
   <table><tr><th>Name</th><th>Email</th><th>City</th><th>Ads</th><th>Joined</th><th>Tags</th></tr>${data.map(u=>`<tr><td><b>${esc(u.full_name||'—')}</b></td><td>${esc(u.email||'—')}</td><td>${esc(u.city||'—')}</td><td>${u.listings}</td><td>${ago(u.created_at)} ago</td><td>${u.is_admin?'<span class="badge b-pro">Admin</span> ':''}${u.is_verified?'<span class="badge b-ok">Verified</span>':''}</td></tr>`).join('')}</table>`;
   let t; $('#q').oninput=(e)=>{clearTimeout(t);t=setTimeout(()=>users(m,e.target.value),300)};
+}
+async function referrals(m){
+  const {data,error}=await sb.rpc('admin_referrals',{p_limit:200}); if(error) throw error;
+  const top=data.top||[], rec=data.recent||[];
+  const st=(r)=>r.status==='rewarded'?'<span class="badge b-ok">Joined</span>':r.status==='pending'?'<span class="badge b-pend">Pending</span>':r.status==='revoked'?'<span class="badge b-bad">Revoked</span>':`<span class="badge">${esc(r.status)}</span>`;
+  m.innerHTML=`<h1>Referrals</h1><p class="sub">${rec.length} recent · ${top.filter(x=>x.flagged).length} flagged inviters</p>${TIP('referrals')}
+  <h2 class="sec">Top inviters</h2>${top.length?`<table><tr><th>Inviter</th><th>Joined</th><th>Pending</th><th>Last 24h</th><th></th></tr>${top.map(x=>`<tr><td><b>${esc(x.name||'—')}</b></td><td>${Number(x.rewarded)||0}</td><td>${Number(x.pending)||0}</td><td>${Number(x.last24h)||0}</td><td>${x.flagged||Number(x.last24h)>10?'<span class="badge b-bad">🚩 check</span>':''}</td></tr>`).join('')}</table>`:'<div class="empty">No referrals yet</div>'}
+  <h2 class="sec">Recent referrals</h2>${rec.length?`<table><tr><th>When</th><th>Inviter → Friend</th><th>Status</th><th>Hint</th><th></th></tr>${rec.map(r=>`<tr><td>${ago(r.created_at)} ago</td><td><b>${esc(r.inviter||'—')}</b> → ${esc(r.invitee||'—')}${r.flagged?' <span class="badge b-bad">🚩</span>':''}${r.capped?' <span class="badge">cap</span>':''}</td><td>${st(r)}${r.revoked_reason?'<br><small>'+esc(r.revoked_reason)+'</small>':''}</td><td><small>${esc(r.ip_hint||'')} ${esc(r.device_hint||'')}</small></td><td>${r.status!=='revoked'?`<button class="btn r" data-rv="${esc(r.id)}">Revoke</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">—</div>'}`;
+  m.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{const why=prompt('Revoke this referral? Unspent bonus from it will be taken back. Reason:','fake account'); if(why===null) return;
+    const {data:d,error:e}=await sb.rpc('admin_referral_revoke',{p_id:b.dataset.rv,p_reason:why}); if(e) return alert(e.message); alert('Revoked. Bonus taken back: ₹'+Math.round((d?.clawed_back_paise||0)/100)); referrals(m)});
 }
 async function verify(m){
   const {data,error}=await sb.rpc('staff_verifications'); if(error) throw error;
