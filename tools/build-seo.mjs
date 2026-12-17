@@ -75,7 +75,7 @@ function page({ title, desc, path, body, jsonld, image }) {
 <style>${CSS}</style>${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}</head>
 <body><header><div class="wrap"><a class="logo" href="/"><i>B</i>Byzlo</a><span class="sp"></span><a class="btn" href="/#/post">Post an ad</a></div></header>
 <main class="wrap">${body}</main>
-<footer><div class="wrap"><a href="/">Byzlo home</a><a href="/about">About</a><a href="/business">For business</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a><br>Byzlo — buy and sell nearby across India. Free to post.</div></footer></body></html>`;
+<footer><div class="wrap"><a href="/">Byzlo home</a><a href="/about">About</a><a href="/business">For business</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a><br>Byzlo — buy and sell nearby across India. Free to post.<br>Byzlo is a brand of <b>SEVEN KEYS</b> (Proprietor: Abhay Kumar), 8/331 Sirchand Nawada, Jamui, Bihar 811307. Udyam: UDYAM-BR-14-0035549. Contact: <a href="mailto:sairam.abhay1@gmail.com">sairam.abhay1@gmail.com</a></div></footer></body></html>`;
 }
 
 const photoOf = (l) => (l.listing_photos ?? []).filter((p) => p.media_type !== 'video').sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url;
