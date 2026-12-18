@@ -4,6 +4,24 @@ const SUPABASE_URL = 'https://yxrpeqeehwaztwdxxumg.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4cnBlcWVlaHdhenR3ZHh4dW1nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyODM0NTUsImV4cCI6MjA5NTg1OTQ1NX0.NVcGpYjVoJmmD9paZmRbCKMLBd6R8I8VCS6QE0SFdDM';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, storageKey: 'soko-web-auth' } });
 
+// Shrink a photo before upload: max 1280px, JPEG ~78%. Keeps storage and
+// image traffic small. Falls back to the original file if the browser can't
+// decode it (for example HEIC on Chrome).
+async function shrinkImage(file) {
+  try {
+    if (!file || !/^image\//.test(file.type) || file.type === 'image/gif') return file;
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    bmp.close && bmp.close();
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.78));
+    if (!blob || (blob.size >= file.size && file.type === 'image/jpeg')) return file;
+    return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+  } catch { return file; }
+}
+
 const LISTING_COLS = 'id,title,price,city,locality,area,created_at,promote_tier,category_id,seller_id,status,listing_photos(url,sort_order,media_type)';
 const PROFILE_COLS = 'id,full_name,avatar_url,city,rating,reviews_count,is_verified,created_at,account_type,company_name';
 const PAGE = 40;
@@ -840,9 +858,10 @@ async function viewPost() {
       f.querySelectorAll('[data-multi]').forEach((g) => { const v = [...g.querySelectorAll('input:checked')].map((x) => x.value); if (v.length) specs[g.dataset.multi] = v; });
       const urls = [];
       for (const ph of st.photos) {
-        const ext = (ph.file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+        const file = await shrinkImage(ph.file);
+        const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
         const path = `${Date.now()}-${Math.random().toString(36).slice(2, 12)}.${ext}`;
-        const up = await sb.storage.from('listing-photos').upload(path, ph.file, { contentType: ph.file.type, upsert: false });
+        const up = await sb.storage.from('listing-photos').upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
         if (up.error) throw up.error;
         urls.push(sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
       }
@@ -914,10 +933,11 @@ async function viewBulk() {
       out.textContent = `Uploading ${i + 1}/${todo.length}…`;
       try {
         const urls = [];
-        for (const f of files.slice(0, 10)) {
+        for (const f0 of files.slice(0, 10)) {
+          const f = await shrinkImage(f0);
           const ext = (f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
           const path = `${Date.now()}-${Math.random().toString(36).slice(2, 12)}.${ext}`;
-          const up = await sb.storage.from('listing-photos').upload(path, f, { contentType: f.type, upsert: false });
+          const up = await sb.storage.from('listing-photos').upload(path, f, { contentType: f.type, cacheControl: '31536000', upsert: false });
           if (up.error) throw up.error;
           urls.push(sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
         }
